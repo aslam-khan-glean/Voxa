@@ -5,6 +5,7 @@ const {
   Menu,
   globalShortcut,
   clipboard,
+  ClipboardItem,
   ipcMain,
   nativeImage,
   nativeTheme,
@@ -663,6 +664,95 @@ async function snapshotTargetApp() {
   return lastFrontApp;
 }
 
+// Voxa pastes through the clipboard, so it saves what the user had copied and puts it
+// back right after the paste. The transcript is marked transient so clipboard managers
+// (Clipy, Maccy, Paste…) don't record it.
+const CLIPBOARD_RESTORE_MS = 800;
+const TRANSIENT_TYPE = 'electron application/osclipboard;format="org.nspasteboard.TransientType"';
+const RAW_CLIPBOARD_TYPE = /^electron application\/osclipboard;format="(.*)"$/;
+// Pasteboard types Electron already exposes as text/plain, text/html, text/rtf or image/png.
+// Writing an alias next to its standard type can stall the write, so only modern UTIs
+// that aren't covered are kept.
+const COVERED_UTIS = new Set([
+  "public.utf8-plain-text",
+  "public.utf16-external-plain-text",
+  "public.utf16-plain-text",
+  "public.rtf",
+  "public.html",
+  "public.png",
+  "public.tiff",
+]);
+let pendingClipboardRestore = null;
+
+function withTimeout(promise, ms, fallback) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
+
+function keepClipboardType(type) {
+  const raw = RAW_CLIPBOARD_TYPE.exec(type);
+  if (!raw) return true;
+  return /^[a-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(raw[1]) && !COVERED_UTIS.has(raw[1]);
+}
+
+async function snapshotClipboard() {
+  if (pendingClipboardRestore) {
+    clearTimeout(pendingClipboardRestore.timer);
+    const { saved } = pendingClipboardRestore;
+    pendingClipboardRestore = null;
+    return saved;
+  }
+  const saved = [];
+  try {
+    const items = await withTimeout(clipboard.read(), 1000, []);
+    for (const item of items) {
+      const record = {};
+      for (const type of item.types.filter(keepClipboardType)) {
+        const value = await withTimeout(item.getType(type).catch(() => null), 500, null);
+        if (!value) continue;
+        if (typeof value.arrayBuffer === "function") {
+          // Blobs from clipboard.read() are backed by the live pasteboard; copy the bytes now.
+          if (value.size) record[type] = new Blob([await value.arrayBuffer()], { type: value.type });
+        } else {
+          record[type] = value;
+        }
+      }
+      if (Object.keys(record).length) saved.push(new ClipboardItem(record));
+    }
+  } catch (error) {
+    trace("clipboard-snapshot-failed", { error: error.message });
+  }
+  return saved;
+}
+
+async function restoreClipboard(saved) {
+  try {
+    if (saved.length) await withTimeout(clipboard.write(saved), 2000);
+    else clipboard.clear();
+  } catch (error) {
+    trace("clipboard-restore-failed", { error: error.message });
+  }
+}
+
+function scheduleClipboardRestore(saved, text) {
+  const entry = { saved, text };
+  entry.timer = setTimeout(async () => {
+    if (pendingClipboardRestore !== entry) return;
+    pendingClipboardRestore = null;
+    // Leave it alone if something new was copied since the paste.
+    if ((await clipboard.readText().catch(() => "")) !== text) return;
+    await restoreClipboard(saved);
+  }, CLIPBOARD_RESTORE_MS);
+  pendingClipboardRestore = entry;
+}
+
+async function writeTransientText(text) {
+  try {
+    await clipboard.write([new ClipboardItem({ "text/plain": text, [TRANSIENT_TYPE]: "" })]);
+  } catch {
+    await clipboard.writeText(text);
+  }
+}
+
 async function pasteText(text, targetApp) {
   if (!text) return { ok: false, reason: "empty" };
   if (targetApp === HUB_TARGET && hub && !hub.isDestroyed() && store.get("autoPaste") !== false) {
@@ -670,22 +760,22 @@ async function pasteText(text, targetApp) {
     hub.webContents.insertText(text);
     return { ok: true };
   }
-  const previous = clipboard.readText();
-  clipboard.writeText(text);
   sendHistory(readHistory(), { text });
   if (!store.get("autoPaste") || process.platform !== "darwin") {
+    await clipboard.writeText(text);
     return { ok: true, usedClipboard: true };
   }
   if (!getAccessibilityStatus()) {
-    return { ok: false, reason: "accessibility", usedClipboard: true };
+    return { ok: false, reason: "accessibility" };
   }
   const target = targetApp || dictationTarget || lastFrontApp;
   if (!target || isVoxaApp(target)) {
-    return { ok: false, reason: "no-target", usedClipboard: true };
+    return { ok: false, reason: "no-target" };
   }
   const current = await frontmostApp();
   const needsActivate = !current || isVoxaApp(current) || current !== target;
-  clipboard.writeText(text);
+  const saved = await snapshotClipboard();
+  await writeTransientText(text);
   try {
     const script = needsActivate
       ? `tell application "System Events"
@@ -698,12 +788,11 @@ delay 0.12
 tell application "System Events" to keystroke "v" using command down`
       : `tell application "System Events" to keystroke "v" using command down`;
     await execFileAsync("osascript", ["-e", script], { timeout: 4000 });
-    setTimeout(() => {
-      if (clipboard.readText() === text && previous && previous !== text) clipboard.writeText(previous);
-    }, 4000);
+    scheduleClipboardRestore(saved, text);
     return { ok: true };
   } catch (error) {
-    return { ok: false, reason: error.message || "insert-failed", usedClipboard: true };
+    await restoreClipboard(saved);
+    return { ok: false, reason: error.message || "insert-failed" };
   }
 }
 
@@ -844,7 +933,7 @@ function insertedDismissMs() {
 
 function insertFailureMessage(result) {
   if (result.reason === "accessibility") return "Allow Accessibility to insert";
-  return "Copied — press ⌘V to paste";
+  return "Not inserted — see Home";
 }
 
 async function finishWithTranscript(raw, meta = {}) {

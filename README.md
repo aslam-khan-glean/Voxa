@@ -101,7 +101,7 @@ Open **Settings → Keyboard shortcuts** and click **Change**. Push to talk has 
 
 - Voxa keeps running in the **menu bar** (top-right of your screen) even if you close its window. Click the menu bar icon to open it again or quit.
 - Speak in full sentences. Voxa adds punctuation for you.
-- If Voxa can't type into an app, it copies your text instead and tells you to press **⌘ V** to paste.
+- Voxa never leaves your dictation on the clipboard. Whatever you copied before is put back right after Voxa types, so **⌘ V** still pastes your own copy. To copy a dictation, open **Home** and click the copy icon next to it.
 
 ## The Voxa window
 
@@ -134,8 +134,8 @@ Open Voxa and check that all four permissions say **Allowed** (Settings → Priv
 **A permission is switched on in System Settings, but Voxa still says "Needed".**
 In System Settings, select Voxa in that list, click the **−** button to remove it, then click the button in Voxa's setup screen again and switch it back on. This can happen after installing a new version.
 
-**The text was copied but not typed.**
-Accessibility isn't allowed yet, or the app you're in blocks typing from other apps. Press **⌘ V** to paste.
+**The widget says "Not inserted".**
+Voxa couldn't type into that app, usually because Accessibility isn't allowed or the app blocks typing from other apps. Your dictation is still saved: open **Home** and click the copy icon next to it.
 
 **Some words come out wrong.**
 Add them to the **Dictionary**, with the correct spelling.

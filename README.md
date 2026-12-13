@@ -43,7 +43,7 @@ Voxa understands **English** only.
 
 ## Install Voxa
 
-1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.0.0-arm64.dmg`).
+1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.0.1-arm64.dmg`).
 2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
 3. **Drag the Voxa icon onto the Applications folder.**
 4. Open your **Applications** folder (Finder → Go → Applications).

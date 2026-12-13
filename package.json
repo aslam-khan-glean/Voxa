@@ -1,7 +1,7 @@
 {
   "name": "voxa",
   "productName": "Voxa",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "System-wide AI dictation for your Mac — speak, and Voxa types into any app.",
   "main": "electron/main.cjs",
   "author": "Voxa",

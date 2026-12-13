@@ -1,0 +1,23 @@
+{
+  "name": "voxa",
+  "productName": "Voxa",
+  "version": "1.0.0",
+  "description": "System-wide AI dictation for your Mac — speak, and Voxa types into any app.",
+  "main": "electron/main.cjs",
+  "author": "Voxa",
+  "license": "MIT",
+  "scripts": {
+    "prestart": "[ -d native/VoxaKeys.app ] && [ -d native/VoxaTranscribe.app ] || bash scripts/build-native.sh",
+    "start": "electron .",
+    "dev": "electron .",
+    "build:native": "bash scripts/build-native.sh",
+    "icons": "swift scripts/make-icons.swift && iconutil -c icns build/icon.iconset -o build/icon.icns && rm -rf build/icon.iconset",
+    "dist": "bash scripts/package-mac.sh"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

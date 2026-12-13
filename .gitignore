@@ -1,0 +1,12 @@
+# Dependencies (recreated by `npm install`)
+node_modules/
+
+# Build outputs (recreated by `npm run build:native` and `npm run dist`)
+dist/
+native/*.app
+native/voxa-transcribe
+build/icon.iconset/
+
+# macOS and logs
+.DS_Store
+*.log

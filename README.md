@@ -1,0 +1,208 @@
+# Voxa
+
+**Talk instead of type, on your Mac.** Hold the **⌥ Option** key, say what you want to write, let go, and Voxa types it into whatever app you're using: Slack, Gmail, Google Docs, Notes, your code editor, anything with a text box.
+
+Everything happens on your Mac. Your voice is never uploaded, there's no account to create, and it works without the internet.
+
+> Voxa is an independent project inspired by Wispr Flow. It is not affiliated with Wispr.
+
+---
+
+## Contents
+
+1. [What Voxa does](#what-voxa-does)
+2. [What you need](#what-you-need)
+3. [Install Voxa](#install-voxa)
+4. [Give Voxa its permissions](#give-voxa-its-permissions)
+5. [How to use it](#how-to-use-it)
+6. [The Voxa window](#the-voxa-window)
+7. [Your privacy](#your-privacy)
+8. [Something not working?](#something-not-working)
+9. [Uninstall](#uninstall)
+10. [For developers](#for-developers)
+
+---
+
+## What Voxa does
+
+- **Dictation into any app.** Click into a text box anywhere, hold ⌥, speak, release. Your words appear where your cursor is.
+- **Long dictations.** Speak for up to 5 minutes in one go.
+- **Tidies up your words.** Removes filler like "um" and "uh", and adds capital letters and punctuation.
+- **Dictionary.** Teach Voxa names and words it gets wrong (for example, your company's product names).
+- **Snippets.** Say a short phrase like "my address" and Voxa types the full text you saved for it.
+- **History.** Every dictation is saved on your Mac so you can copy or reuse it later.
+- **Small floating widget.** A small bar appears at the bottom of your screen only while you're dictating, so you know Voxa is listening.
+
+Voxa understands **English** only.
+
+## What you need
+
+- A Mac with **Apple Silicon** (M1, M2, M3, M4 or newer). To check, open the Apple menu → **About This Mac** and look for "Chip: Apple M…".
+- **macOS 13 Ventura** or newer.
+- A microphone. The one built into your Mac is fine.
+
+## Install Voxa
+
+1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.0.0-arm64.dmg`).
+2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
+3. **Drag the Voxa icon onto the Applications folder.**
+4. Open your **Applications** folder (Finder → Go → Applications).
+5. **The first time only:** right-click (or Control-click) **Voxa** and choose **Open**, then click **Open** again in the box that appears.
+
+   macOS asks this because Voxa isn't from the App Store and isn't signed with an Apple developer certificate yet. You only need to do this once. After that, open Voxa normally, from Launchpad or Spotlight (⌘ Space, type "Voxa").
+
+   If macOS says Voxa "can't be opened" and the dialog offers no **Open** button, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the Voxa message.
+
+> **Tip:** Always run Voxa from the Applications folder. If you open it straight from the download window, macOS may forget its permissions later.
+
+## Give Voxa its permissions
+
+The first time Voxa opens, it shows a **Set up Voxa** screen with four permissions. Each row turns to **● Allowed** on its own once you've switched it on.
+
+![The Set up Voxa screen with all four permissions allowed](docs/images/setup.png)
+
+| Permission | Why Voxa needs it | How to allow it |
+| --- | --- | --- |
+| **Microphone** | To hear you while you hold the shortcut. It records nothing at any other time. | Click **Allow**, then **OK** in the box that pops up. |
+| **Speech Recognition** | To turn your voice into text using Apple's speech engine, on your Mac. | Click **Allow**, then **OK**. |
+| **Accessibility** | To type the text into the app you're using. | Click **Open Settings**, then switch **Voxa** on in the list. |
+| **Input Monitoring** | To notice when you hold ⌥ while you're in other apps. | Click **Open Settings**, then switch **Voxa** on in the list. |
+
+On newer macOS versions, the Accessibility list may be called **Device Control and Data Access**. It's the same thing.
+
+When all four say **Allowed**, click in the **Try it** box, hold ⌥, say a sentence and let go. If your words appear, you're done. Click **Start using Voxa**.
+
+You can open this screen again any time from **Settings → Privacy and permissions → Open setup**.
+
+## How to use it
+
+### Push to talk (the main way)
+
+1. Click into any text box, in any app.
+2. **Press and hold ⌥ Option** (left or right). After half a second, the widget at the bottom of the screen shows **Listening**.
+3. **Speak** normally.
+4. **Let go of ⌥.** Voxa shows **Transcribing**, then types your words where your cursor is.
+
+A quick tap on ⌥ does nothing, so you won't start dictating by accident. Using ⌥ in a normal shortcut (like ⌥ + an arrow key) also won't start a recording.
+
+### Hands-free (for longer talks)
+
+Press **⌃ Control + ⌥ Option + Space** to start. Talk as long as you like (up to 5 minutes), then press the same keys again to stop.
+
+### Cancel
+
+Press **Esc** while recording to throw it away. Nothing is typed.
+
+### Change the shortcuts
+
+Open **Settings → Keyboard shortcuts** and click **Change**. Push to talk has to be keys you can hold, like ⌥ or ⌃ ⌥. The **Fn / 🌐 Globe** key can't be used, because macOS doesn't let apps detect it.
+
+### Tips
+
+- Voxa keeps running in the **menu bar** (top-right of your screen) even if you close its window. Click the menu bar icon to open it again or quit.
+- Speak in full sentences. Voxa adds punctuation for you.
+- If Voxa can't type into an app, it copies your text instead and tells you to press **⌘ V** to paste.
+
+## The Voxa window
+
+The Voxa window has four sections:
+
+- **Home** greets you by name, shows your dictation stats, and lists past dictations by day. Search them, copy one, insert it again, or delete it.
+- **Dictionary**: add words Voxa should always spell your way, like names or product terms.
+- **Snippets**: save text you type often, and give it a short phrase to say. Say the phrase while dictating to insert the full text.
+- **Settings** has these sections:
+  - **Profile**: the name shown on Home.
+  - **Keyboard shortcuts**: change push to talk, hands-free and cancel.
+  - **Recording**: choose a microphone, or pause Voxa.
+  - **Transcription**: writing style and how much cleanup to apply.
+  - **Behaviour**: whether text is inserted automatically, whether the widget shows when idle, how long the confirmation stays, and launch at login.
+  - **Appearance**: Light, Dark or System theme.
+  - **Privacy and permissions**: permission status and the setup screen.
+
+## Your privacy
+
+- **Nothing leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking.
+- **Audio is deleted** right after each dictation is transcribed.
+- **Your history, dictionary, snippets and settings** are saved only on your Mac, in `~/Library/Application Support/Voxa`.
+- The microphone is used **only while you hold the shortcut** (or during hands-free mode).
+
+## Something not working?
+
+**Nothing happens when I hold ⌥.**
+Open Voxa and check that all four permissions say **Allowed** (Settings → Privacy and permissions → Open setup). Make sure you hold ⌥ for at least half a second.
+
+**A permission is switched on in System Settings, but Voxa still says "Needed".**
+In System Settings, select Voxa in that list, click the **−** button to remove it, then click the button in Voxa's setup screen again and switch it back on. This can happen after installing a new version.
+
+**The text was copied but not typed.**
+Accessibility isn't allowed yet, or the app you're in blocks typing from other apps. Press **⌘ V** to paste.
+
+**Some words come out wrong.**
+Add them to the **Dictionary**, with the correct spelling.
+
+**macOS says Voxa can't be opened.**
+See step 5 of [Install Voxa](#install-voxa).
+
+## Uninstall
+
+1. Quit Voxa from its menu bar icon.
+2. Drag **Voxa** from Applications to the Trash.
+3. To also delete your history and settings, delete the folder `~/Library/Application Support/Voxa`. In Finder, choose Go → Go to Folder and paste that path.
+
+---
+
+## For developers
+
+### Run from source
+
+You need [Node.js](https://nodejs.org) 20 or newer and Xcode Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/aslam-khan-glean/Voxa.git
+cd Voxa
+npm install
+npm start
+```
+
+On first run, `npm start` compiles the two small Swift helpers into `native/`. When running from source, macOS asks for permissions for **Electron** instead of Voxa.
+
+### Build the installer
+
+```bash
+npm run dist
+```
+
+This creates three files in `dist/`:
+
+- `Voxa.app`, the app itself
+- `Voxa-<version>-arm64.dmg`, the installer to share
+- `Voxa-<version>-arm64.zip`, the same app as a zip
+
+It uses only built-in macOS tools (`ditto`, `codesign`, `hdiutil`), not electron-builder. `SKIP_NATIVE=1 npm run dist` reuses the Swift helpers already built.
+
+### Code signing
+
+- **Default:** builds are signed with a self-signed **Voxa Local Signing** certificate. `scripts/make-signing-cert.sh` creates it on your first build, in its own keychain at `~/.voxa-signing/`, outside this repo. Since every build carries the same certificate, macOS keeps Voxa's permissions when you rebuild. Keep that folder safe: if it's lost, a new certificate is made and permissions must be granted again.
+- **Apple Developer ID:** removes the "right-click → Open" step for everyone and is recommended for a company-wide rollout. Run `SIGN_IDENTITY="Developer ID Application: …" npm run dist`, then notarize the DMG.
+- **Ad hoc:** `SIGN_IDENTITY=- npm run dist`.
+
+### Project layout
+
+```text
+electron/      Main process: shortcuts, recording, paste, settings (main.cjs),
+               speech helper bridge (whisper.cjs), text cleanup (format.cjs, lexicon.cjs)
+renderer/      The Voxa window (hub.*) and the floating widget (overlay.*)
+native/        Swift helpers: KeyMonitor.swift (detects the held key),
+               Transcribe.swift (Apple on-device speech recognition)
+scripts/       Build helpers, icon generator, signing certificate, packager
+build/         App icon
+docs/images/   Screenshots for this README
+```
+
+### Debugging
+
+When running from source, each dictation is logged step by step to `~/Library/Application Support/Voxa/voxa-trace.log`. For an installed copy, run `open -a /Applications/Voxa.app --env VOXA_TRACE=1`.
+
+## License
+
+[MIT](LICENSE)

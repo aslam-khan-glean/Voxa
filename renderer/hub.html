@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'"
+    />
+    <title>Voxa</title>
+    <link rel="stylesheet" href="hub.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.75 7.1 8 2.75l5.25 4.35v5.65a.75.75 0 0 1-.75.75H9.75v-3.5h-3.5v3.5H3.5a.75.75 0 0 1-.75-.75Z" /></symbol>
+      <symbol id="i-book" viewBox="0 0 16 16"><path d="M3.25 2.75h7.5a1.5 1.5 0 0 1 1.5 1.5v9H4.5a1.25 1.25 0 0 1-1.25-1.25Zm0 9.25a1.25 1.25 0 0 1 1.25-1.25h7.75M6 5.75h3.5" /></symbol>
+      <symbol id="i-snippet" viewBox="0 0 16 16"><path d="M5.5 4.25 2.25 8l3.25 3.75M10.5 4.25 13.75 8l-3.25 3.75" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.1" /><path d="M8 1.75v1.6M8 12.65v1.6M14.25 8h-1.6M3.35 8h-1.6M12.42 3.58l-1.13 1.13M4.71 11.29l-1.13 1.13M12.42 12.42l-1.13-1.13M4.71 4.71 3.58 3.58" /></symbol>
+      <symbol id="i-mic" viewBox="0 0 16 16"><rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" /><path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2" /></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.25" /><path d="m10.25 10.25 3 3" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.25" y="5.25" width="8" height="8" rx="1.5" /><path d="M10.75 5.25V3.5a.75.75 0 0 0-.75-.75H3.5a.75.75 0 0 0-.75.75V10c0 .41.34.75.75.75h1.75" /></symbol>
+      <symbol id="i-insert" viewBox="0 0 16 16"><path d="M8 2.75v7M5 6.75l3 3 3-3M3 12.75h10" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 8.4a.75.75 0 0 0 .75.6h4.8a.75.75 0 0 0 .75-.6l.6-8.4" /></symbol>
+      <symbol id="i-edit" viewBox="0 0 16 16"><path d="M10.25 2.9 13.1 5.75 6 12.85l-3.25.4.4-3.25Z" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" /></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.4l2.9 2.9 6.1-6.3" /></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 16 16"><rect x="1.75" y="3.75" width="12.5" height="8.5" rx="1.5" /><path d="M4.5 6.5h.01M7 6.5h.01M9.5 6.5h.01M12 6.5h.01M5 9.5h6" /></symbol>
+    </svg>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="drag"></div>
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>Voxa</span>
+        </div>
+        <nav aria-label="Sections">
+          <button class="nav-btn active" data-view="home" type="button">
+            <svg class="ico"><use href="#i-home" /></svg><span>Home</span>
+          </button>
+          <button class="nav-btn" data-view="dictionary" type="button">
+            <svg class="ico"><use href="#i-book" /></svg><span>Dictionary</span>
+          </button>
+          <button class="nav-btn" data-view="snippets" type="button">
+            <svg class="ico"><use href="#i-snippet" /></svg><span>Snippets</span>
+          </button>
+          <button class="nav-btn" data-view="settings" type="button">
+            <svg class="ico"><use href="#i-gear" /></svg><span>Settings</span>
+          </button>
+        </nav>
+        <div class="side-foot">
+          <p class="side-hint">Hold <span class="keys" id="sideKeys"></span> to dictate</p>
+          <p class="side-perm" id="permLine">Checking permissions…</p>
+        </div>
+      </aside>
+
+      <main>
+        <div class="drag top-drag"></div>
+        <div class="page">
+          <!-- Home -->
+          <section class="view active" id="view-home">
+            <header class="page-head">
+              <div>
+                <h1>Home</h1>
+                <p class="sub" id="welcome">Welcome back</p>
+              </div>
+              <span class="status" id="liveStatus" data-state="idle"><span class="status-dot"></span><span id="liveLabel">Ready</span></span>
+            </header>
+
+            <div class="callout">
+              <svg class="ico"><use href="#i-mic" /></svg>
+              <p>Hold <span class="keys" id="homeKeys"></span> in any app, speak, then release. Text is inserted where your cursor is.</p>
+            </div>
+
+            <dl class="stats">
+              <div><dt>Today</dt><dd id="statToday">0</dd><span>words</span></div>
+              <div><dt>All time</dt><dd id="statWords">0</dd><span>words</span></div>
+              <div><dt>Dictations</dt><dd id="statCount">0</dd><span>total</span></div>
+            </dl>
+
+            <div class="toolbar">
+              <label class="search-field">
+                <svg class="ico"><use href="#i-search" /></svg>
+                <input id="homeSearch" type="search" placeholder="Search dictations" autocomplete="off" />
+              </label>
+              <button class="btn btn-quiet" id="clearHistory" type="button">Clear history</button>
+            </div>
+
+            <div id="homeEmpty" class="empty hidden">
+              <svg class="ico"><use href="#i-mic" /></svg>
+              <p class="empty-title" id="homeEmptyTitle">No dictations yet</p>
+              <p class="empty-copy" id="homeEmptyCopy">Your transcripts will appear here as soon as they are inserted.</p>
+            </div>
+            <div id="homeFeed" class="feed"></div>
+          </section>
+
+          <!-- Dictionary -->
+          <section class="view" id="view-dictionary">
+            <header class="page-head">
+              <div>
+                <h1>Dictionary</h1>
+                <p class="sub">Names, product terms and spellings Voxa should prefer.</p>
+              </div>
+            </header>
+            <form class="compose" id="dictForm" autocomplete="off">
+              <input class="input" name="term" placeholder="Word or phrase, e.g. ngrok" required />
+              <input class="input" name="hint" placeholder="Note (optional)" />
+              <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus" /></svg>Add</button>
+            </form>
+            <label class="search-field block">
+              <svg class="ico"><use href="#i-search" /></svg>
+              <input id="dictSearch" type="search" placeholder="Search dictionary" autocomplete="off" />
+            </label>
+            <div id="dictList" class="list"></div>
+          </section>
+
+          <!-- Snippets -->
+          <section class="view" id="view-snippets">
+            <header class="page-head">
+              <div>
+                <h1>Snippets</h1>
+                <p class="sub">Say a trigger phrase while dictating to insert saved text.</p>
+              </div>
+            </header>
+            <form class="compose compose-stack" id="snipForm" autocomplete="off">
+              <input class="input" name="trigger" placeholder="Trigger phrase, e.g. my signature" required />
+              <textarea class="input" name="expansion" placeholder="Text to insert" rows="3" required></textarea>
+              <div class="compose-foot">
+                <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus" /></svg>Add snippet</button>
+              </div>
+            </form>
+            <label class="search-field block">
+              <svg class="ico"><use href="#i-search" /></svg>
+              <input id="snipSearch" type="search" placeholder="Search snippets" autocomplete="off" />
+            </label>
+            <div id="snipList" class="list"></div>
+          </section>
+
+          <!-- Settings -->
+          <section class="view" id="view-settings">
+            <header class="page-head">
+              <div>
+                <h1>Settings</h1>
+                <p class="sub">Changes save automatically.</p>
+              </div>
+              <span class="saved" id="saveHint"></span>
+            </header>
+
+            <form id="settingsForm" class="settings">
+              <h2 class="section-title">Profile</h2>
+              <div class="group">
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Your name</span>
+                    <span class="row-sub">Shown on Home. Stored only on this Mac.</span>
+                  </div>
+                  <input class="input compact" name="userName" type="text" maxlength="40" autocomplete="off" spellcheck="false" />
+                </label>
+              </div>
+
+              <h2 class="section-title">Keyboard shortcuts</h2>
+              <div class="group">
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Push to talk</span>
+                    <span class="row-sub">Hold for half a second to record. Release to transcribe and insert.</span>
+                  </div>
+                  <div class="row-ctrl">
+                    <span class="keys" id="pttKbd"></span>
+                    <button class="btn" type="button" id="changePtt">Change</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Hands-free</span>
+                    <span class="row-sub">Press once to start recording, press again to stop.</span>
+                  </div>
+                  <div class="row-ctrl">
+                    <span class="keys" id="handsfreeKbd"></span>
+                    <button class="btn" type="button" id="changeHandsfree">Change</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Cancel recording</span>
+                    <span class="row-sub">Discards the current take.</span>
+                  </div>
+                  <div class="row-ctrl">
+                    <span class="keys" id="cancelKbd"></span>
+                  </div>
+                </div>
+                <div class="row row-foot">
+                  <span class="row-sub" id="shortcutHint"></span>
+                  <button class="btn btn-quiet" type="button" id="restoreShortcuts">Restore defaults</button>
+                </div>
+              </div>
+
+              <h2 class="section-title">Recording</h2>
+              <div class="group">
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Microphone</span>
+                    <span class="row-sub">Used for every dictation.</span>
+                  </div>
+                  <select class="select" name="microphoneId"></select>
+                </label>
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Listen for shortcuts</span>
+                    <span class="row-sub">Turn off to pause dictation shortcuts in every app.</span>
+                  </div>
+                  <input class="switch" name="serviceEnabled" type="checkbox" />
+                </label>
+              </div>
+
+              <h2 class="section-title">Transcription</h2>
+              <div class="group">
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Writing style</span>
+                    <span class="row-sub">Punctuation and tone applied after transcription.</span>
+                  </div>
+                  <select class="select" name="writingStyle">
+                    <option value="formal">Formal</option>
+                    <option value="casual">Casual</option>
+                    <option value="very-casual">Very casual</option>
+                    <option value="excited">Excited</option>
+                  </select>
+                </label>
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Automatic cleanup</span>
+                    <span class="row-sub">Removes filler words such as “um” and “uh”.</span>
+                  </div>
+                  <select class="select" name="cleanup">
+                    <option value="none">Off</option>
+                    <option value="light">Light</option>
+                    <option value="medium">Standard</option>
+                  </select>
+                </label>
+              </div>
+
+              <h2 class="section-title">Behaviour</h2>
+              <div class="group">
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Insert text automatically</span>
+                    <span class="row-sub">Off copies the transcript to the clipboard instead.</span>
+                  </div>
+                  <input class="switch" name="autoPaste" type="checkbox" />
+                </label>
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Show widget when idle</span>
+                    <span class="row-sub">Off shows the widget only while dictating.</span>
+                  </div>
+                  <input class="switch" name="showBubble" type="checkbox" />
+                </label>
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Hide confirmation after</span>
+                    <span class="row-sub">How long “Inserted” stays visible.</span>
+                  </div>
+                  <select class="select" name="insertedDismissMs">
+                    <option value="800">0.8 seconds</option>
+                    <option value="1200">1.2 seconds</option>
+                    <option value="2000">2 seconds</option>
+                    <option value="3000">3 seconds</option>
+                  </select>
+                </label>
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Launch at login</span>
+                  </div>
+                  <input class="switch" name="launchAtLogin" type="checkbox" />
+                </label>
+              </div>
+
+              <h2 class="section-title">Appearance</h2>
+              <div class="group">
+                <label class="row">
+                  <div class="row-text">
+                    <span class="row-title">Theme</span>
+                  </div>
+                  <select class="select" name="theme">
+                    <option value="system">Match system</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </label>
+              </div>
+
+              <h2 class="section-title">Privacy and permissions</h2>
+              <div class="group">
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Microphone</span>
+                    <span class="row-sub" id="micStatus">Checking…</span>
+                  </div>
+                  <button class="btn" type="button" id="askMic">Request access</button>
+                </div>
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Accessibility</span>
+                    <span class="row-sub" id="accessStatus">Needed to insert text into other apps.</span>
+                  </div>
+                  <button class="btn" type="button" id="askAccess">Open settings</button>
+                </div>
+                <div class="row">
+                  <div class="row-text">
+                    <span class="row-title">Setup guide</span>
+                    <span class="row-sub">Check all four permissions and try a dictation.</span>
+                  </div>
+                  <button class="btn" type="button" id="openSetup">Open setup</button>
+                </div>
+                <p class="note">Transcription runs on this Mac. History is stored locally and audio is discarded after each dictation.</p>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="setup hidden" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="drag setup-drag"></div>
+      <div class="setup-card">
+        <div class="brand setup-brand">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>Voxa</span>
+        </div>
+        <h1 id="setupTitle">Set up Voxa</h1>
+        <p class="sub">Voxa needs four macOS permissions to dictate into other apps. Audio and text never leave this Mac.</p>
+
+        <div class="group setup-list">
+          <div class="row" data-perm="microphone">
+            <div class="row-text">
+              <span class="row-title">Microphone</span>
+              <span class="row-sub">Records your voice only while you hold the shortcut.</span>
+            </div>
+            <div class="row-ctrl">
+              <span class="perm-state"></span>
+              <button class="btn" type="button" data-action="microphone">Allow</button>
+            </div>
+          </div>
+          <div class="row" data-perm="speech">
+            <div class="row-text">
+              <span class="row-title">Speech Recognition</span>
+              <span class="row-sub">Turns speech into text using macOS on this Mac.</span>
+            </div>
+            <div class="row-ctrl">
+              <span class="perm-state"></span>
+              <button class="btn" type="button" data-action="speech">Allow</button>
+            </div>
+          </div>
+          <div class="row" data-perm="accessibility">
+            <div class="row-text">
+              <span class="row-title">Accessibility</span>
+              <span class="row-sub" id="accessHint">Lets Voxa paste text where your cursor is. Turn on Voxa in the list that opens.</span>
+            </div>
+            <div class="row-ctrl">
+              <span class="perm-state"></span>
+              <button class="btn" type="button" data-action="accessibility">Open Settings</button>
+            </div>
+          </div>
+          <div class="row" data-perm="keyboard">
+            <div class="row-text">
+              <span class="row-title">Input Monitoring</span>
+              <span class="row-sub">Lets Voxa notice when you hold <span class="keys setup-keys"></span> in other apps. Turn on Voxa in the list that opens.</span>
+            </div>
+            <div class="row-ctrl">
+              <span class="perm-state"></span>
+              <button class="btn" type="button" data-action="keyboard">Open Settings</button>
+            </div>
+          </div>
+        </div>
+        <p class="setup-note" id="setupNote">This list updates on its own after you switch a permission on in System Settings.</p>
+
+        <div class="setup-try" id="setupTry">
+          <h2 class="section-title">Try it</h2>
+          <textarea class="input" id="practice" rows="3" placeholder="Click here, hold ⌥, say a sentence, then release."></textarea>
+        </div>
+
+        <div class="dialog-actions setup-actions">
+          <button class="btn btn-quiet" type="button" id="setupSkip">Skip for now</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" type="button" id="setupDone">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetMeta">
+      <div class="dialog dialog-wide">
+        <p class="dialog-meta" id="sheetMeta"></p>
+        <div class="dialog-body" id="sheetBody"></div>
+        <p class="dialog-note hidden" id="sheetOriginal"></p>
+        <div class="dialog-actions">
+          <button class="btn btn-quiet danger" type="button" id="sheetDelete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" id="sheetCopy">Copy</button>
+          <button class="btn" type="button" id="sheetPaste">Insert again</button>
+          <button class="btn btn-primary" type="button" id="sheetClose">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="keyDialog" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+      <div class="dialog">
+        <div class="dialog-head">
+          <svg class="ico"><use href="#i-keyboard" /></svg>
+          <h3 id="keyTitle">Push to talk shortcut</h3>
+        </div>
+        <p class="dialog-copy" id="keyInstruction">Press and hold the modifier keys you want to use, then release.</p>
+        <div class="capture" id="keyCapture" data-state="waiting">
+          <span class="keys keys-lg" id="keyPreview"></span>
+          <span class="capture-placeholder" id="keyPlaceholder">Press your preferred shortcut</span>
+        </div>
+        <p class="dialog-error" id="keyError"></p>
+        <div class="dialog-actions">
+          <span class="spacer"></span>
+          <button class="btn" type="button" id="keyCancel">Cancel</button>
+          <button class="btn btn-primary" type="button" id="keySave" disabled>Save</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="hub.js"></script>
+  </body>
+</html>

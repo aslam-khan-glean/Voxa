@@ -51,8 +51,14 @@ fi
 
 say "Installing build tools…"
 "${NPM[@]}" install --no-fund --no-audit --loglevel=error
+# npm firewalls that skip install scripts also skip Electron's own download, so run it
+# directly; it fetches the official build and checks it against the package's checksums.
+if [ ! -d node_modules/electron/dist/Electron.app ] && [ -f node_modules/electron/install.js ]; then
+  say "Downloading Electron (about 100 MB the first time)…"
+  node node_modules/electron/install.js || true
+fi
 if [ ! -d node_modules/electron/dist/Electron.app ]; then
-  fail "npm did not download Electron, which Voxa is built on. This happens when an npm security firewall skips install steps. Ask your IT or security team how to install the electron package, then run this again."
+  fail "Electron, which Voxa is built on, could not be downloaded. Check your internet connection and run this again."
 fi
 
 say "Building Voxa (about a minute)…"

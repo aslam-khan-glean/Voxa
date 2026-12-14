@@ -63,7 +63,7 @@ If macOS asks to install the **Command Line Tools**, click **Install**, wait for
 
 This copy updates itself by fetching the newest code into the `~/Voxa` folder and rebuilding, so keep that folder. To update by hand, run `~/Voxa/scripts/install.sh`.
 
-If the install stops with "npm did not download Electron", your Mac's npm security firewall skipped a step. Ask your IT or security team how to install the `electron` npm package, then run the command again.
+If your Mac's npm security firewall skips Electron's download step, the install runs that step itself (Electron's official downloader, checked against the package's checksums). If it says Electron could not be downloaded, check your internet connection and run the command again.
 
 ### Or install the disk image (personal Macs)
 

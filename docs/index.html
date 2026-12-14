@@ -832,6 +832,252 @@
         color: var(--ink);
       }
 
+      /* Install guide shown after a download starts */
+      .guide {
+        width: min(640px, 100% - 32px);
+        max-height: min(760px, 100% - 32px);
+        margin: auto;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 24px 64px rgba(0, 0, 0, 0.22);
+      }
+
+      .guide::backdrop {
+        background: rgba(18, 18, 20, 0.36);
+        backdrop-filter: blur(2px);
+      }
+
+      .guide[open] {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: guide-in 180ms cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      .guide-head,
+      .guide-foot {
+        flex: 0 0 auto;
+      }
+
+      @keyframes guide-in {
+        from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      }
+
+      .guide-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 22px 24px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .guide-badge {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--ok) 14%, transparent);
+        color: var(--ok);
+      }
+
+      .guide-head h2 {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .guide-head p {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .guide-close {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        margin-left: auto;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .guide-close:hover {
+        background: var(--subtle);
+        color: var(--ink);
+      }
+
+      .guide-close:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--focus);
+      }
+
+      .guide-steps {
+        display: grid;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        gap: 16px;
+        padding: 18px 24px 20px;
+        list-style: none;
+        counter-reset: guide;
+      }
+
+      .guide-steps > li {
+        display: grid;
+        grid-template-columns: 26px 1fr;
+        gap: 14px;
+      }
+
+      .guide-steps > li::before {
+        counter-increment: guide;
+        content: counter(guide);
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--subtle);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .guide-steps h3 {
+        font-size: 14.5px;
+        font-weight: 600;
+        line-height: 26px;
+      }
+
+      .guide-steps p {
+        color: var(--ink-2);
+        font-size: 14px;
+      }
+
+      .guide-steps strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      /* Small pictures of what macOS shows */
+      .mac-alert {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        gap: 12px;
+        max-width: 360px;
+        margin-top: 10px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--subtle);
+        font-size: 12.5px;
+      }
+
+      .mac-alert .warn {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: #c98a00;
+        font-weight: 700;
+      }
+
+      .mac-alert b {
+        display: block;
+        font-weight: 600;
+      }
+
+      .mac-alert span {
+        color: var(--muted);
+      }
+
+      .mac-buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .mac-buttons i {
+        flex: 1;
+        padding: 4px 0;
+        border-radius: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-style: normal;
+        text-align: center;
+      }
+
+      .mac-buttons i.pick {
+        border-color: var(--ink);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 0 0 3px var(--focus);
+      }
+
+      .mac-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        max-width: 420px;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--subtle);
+        font-size: 12.5px;
+        color: var(--ink-2);
+      }
+
+      .mac-row i {
+        flex: 0 0 auto;
+        padding: 3px 10px;
+        border: 1px solid var(--ink);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--ink);
+        font-style: normal;
+        font-weight: 600;
+        box-shadow: 0 0 0 3px var(--focus);
+      }
+
+      .guide-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+      }
+
+      .guide-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--subtle);
+        border-radius: 0 0 14px 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .guide-foot a {
+        color: var(--ink);
+      }
+
       @media (max-width: 900px) {
         .hero .wrap,
         .split {
@@ -903,7 +1149,7 @@
           <a href="#privacy">Privacy</a>
           <a href="https://github.com/aslam-khan-glean/Voxa">GitHub</a>
         </nav>
-        <a class="btn btn-primary" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg">
+        <a class="btn btn-primary" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
           <svg class="ico"><use href="#i-download" /></svg>Download
         </a>
       </div>
@@ -919,7 +1165,7 @@
               Hold <kbd>⌥</kbd>, say what you want to write, and let go. Voxa types it into whatever app you're using: Slack, Gmail, Google Docs, Notes or your code editor.
             </p>
             <div class="cta">
-              <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg">
+              <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
                 <svg class="ico"><use href="#i-download" /></svg>Download for Mac
               </a>
               <a class="btn btn-lg" href="#install">Installation guide</a>
@@ -1097,7 +1343,7 @@
           <h2 class="title">Start talking instead of typing.</h2>
           <p class="intro">Free for Apple Silicon Macs running macOS 13 or later. English only.</p>
           <div class="cta">
-            <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg">
+            <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
               <svg class="ico"><use href="#i-download" /></svg>Download for Mac
             </a>
             <a class="btn btn-lg" href="https://github.com/aslam-khan-glean/Voxa">
@@ -1119,7 +1365,71 @@
       </div>
     </footer>
 
+    <dialog class="guide" id="guide" aria-labelledby="guideTitle">
+      <div class="guide-head">
+        <span class="guide-badge"><svg class="ico"><use href="#i-check" /></svg></span>
+        <div>
+          <h2 id="guideTitle">Your download has started</h2>
+          <p>Voxa.dmg, about 130 MB. Here's how to install it. You only do this once.</p>
+        </div>
+        <button class="guide-close" type="button" data-close aria-label="Close">
+          <svg class="ico" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <ol class="guide-steps">
+        <li>
+          <div>
+            <h3>Move Voxa to Applications</h3>
+            <p>Open <strong>Voxa.dmg</strong> from your Downloads and drag the Voxa icon onto the <strong>Applications</strong> folder.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Open Voxa, then click Done</h3>
+            <p>Double-click Voxa in Applications. macOS blocks it the first time because Voxa isn't from the App Store. Click <strong>Done</strong>, not Move to Bin.</p>
+            <div class="mac-alert" aria-hidden="true">
+              <span class="warn">!</span>
+              <div>
+                <b>"Voxa.app" Not Opened</b>
+                <span>Apple could not verify "Voxa.app" is free of malware that may harm your Mac or compromise your privacy.</span>
+                <div class="mac-buttons"><i class="pick">Done</i><i>Move to Bin</i></div>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Click Open Anyway in System Settings</h3>
+            <p>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to <strong>Security</strong> and click <strong>Open Anyway</strong> next to the Voxa message.</p>
+            <div class="mac-row" aria-hidden="true"><span>"Voxa.app" was blocked to protect your Mac.</span><i>Open Anyway</i></div>
+            <a class="btn guide-link" href="x-apple.systempreferences:com.apple.preference.security?General">Open Privacy &amp; Security</a>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Confirm with your password</h3>
+            <p>Enter your Mac password, then click <strong>Open Anyway</strong> once more. Voxa opens and walks you through its permissions.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="guide-foot">
+        <span>Download didn't start? <a href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg">Try again</a></span>
+        <button class="btn btn-primary" type="button" data-close>Got it</button>
+      </div>
+    </dialog>
+
     <script>
+      const guide = document.getElementById("guide");
+      document.querySelectorAll("[data-download]").forEach((link) => {
+        link.addEventListener("click", () => {
+          if (typeof guide.showModal === "function" && !guide.open) setTimeout(() => guide.showModal(), 250);
+        });
+      });
+      guide.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => guide.close()));
+      guide.addEventListener("click", (event) => {
+        if (event.target === guide) guide.close();
+      });
+
       fetch("https://api.github.com/repos/aslam-khan-glean/Voxa/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
         .then((response) => (response.ok ? response.json() : null))
         .then((release) => {

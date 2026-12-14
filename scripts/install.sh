@@ -46,7 +46,14 @@ command -v sfw >/dev/null 2>&1 && NPM=(sfw npm)
 
 if [ "$PULL" = "1" ] && [ -d .git ]; then
   say "Getting the newest Voxa code…"
+  BEFORE=$(git rev-parse HEAD)
   git pull --ff-only --quiet || fail "Could not update the code in $ROOT. If you changed files there, undo the changes, then run this again."
+  # bash keeps reading the old copy of this script, so restart it when the pull changed anything.
+  if [ "$(git rev-parse HEAD)" != "$BEFORE" ]; then
+    args=(--no-pull)
+    [ "$INSTALL" = "1" ] || args+=(--build-only)
+    exec /bin/bash "$ROOT/scripts/install.sh" "${args[@]}"
+  fi
 fi
 
 say "Installing build tools…"

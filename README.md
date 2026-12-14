@@ -51,7 +51,7 @@ Voxa is built on your Mac in about a minute, so it works on company-managed Macs
 
 **Option 1: Glean Tau.** Paste this message into Glean Tau and it runs the install for you:
 
-> Install Voxa on my Mac. In Terminal, run: `git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh` (if the ~/Voxa folder already exists, run `~/Voxa/scripts/install.sh` instead). If it says Node.js or the Command Line Tools are missing, help me install them, then run it again.
+> Install Voxa on my Mac. In Terminal, run: `git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh` (if the ~/Voxa folder already exists, run `cd ~/Voxa && git pull && ./scripts/install.sh` instead). If it says Node.js or the Command Line Tools are missing, help me install them, then run it again.
 
 **Option 2: Terminal.** Open **Terminal** (⌘ Space, type "Terminal"), paste this and press Return:
 

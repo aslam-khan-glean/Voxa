@@ -661,7 +661,7 @@ async function saveSettings() {
 
 /* ---------- Voxa updates ---------- */
 
-function timeLabel(value) {
+function clockLabel(value) {
   const [h, m] = value.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
@@ -669,7 +669,7 @@ function timeLabel(value) {
 function addTimeOption(value) {
   const option = document.createElement("option");
   option.value = value;
-  option.textContent = timeLabel(value);
+  option.textContent = clockLabel(value);
   $("updateTime").append(option);
 }
 

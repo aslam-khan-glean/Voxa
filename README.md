@@ -1,5 +1,7 @@
 # Voxa
 
+**[Download Voxa for Mac](https://aslam-khan-glean.github.io/Voxa/)**
+
 **Talk instead of type, on your Mac.** Hold the **⌥ Option** key, say what you want to write, let go, and Voxa types it into whatever app you're using: Slack, Gmail, Google Docs, Notes, your code editor, anything with a text box.
 
 Everything happens on your Mac. Your voice is never uploaded, there's no account to create, and it works without the internet.
@@ -43,7 +45,7 @@ Voxa understands **English** only.
 
 ## Install Voxa
 
-1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.2.0-arm64.dmg`).
+1. Go to the [**Voxa download page**](https://aslam-khan-glean.github.io/Voxa/) and click **Download for Mac**. You'll get a file called `Voxa.dmg`. (It's also on the [Releases page](https://github.com/aslam-khan-glean/Voxa/releases/latest).)
 2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
 3. **Drag the Voxa icon onto the Applications folder.**
 4. Open your **Applications** folder (Finder → Go → Applications).
@@ -130,7 +132,7 @@ Voxa can update itself every morning. Open **Settings → Voxa updates**:
 
 Voxa installs a new version only if it is newer than yours and signed with the same certificate as your copy, so your permissions, settings, history and dictionary stay as they are. It never updates while you're dictating; it restarts quietly afterwards. If your Mac is asleep or Voxa is closed at that time, it updates the next time Voxa is open.
 
-Updates come from this GitHub repository and need the [GitHub CLI](https://cli.github.com) (`gh`) installed and signed in (`gh auth login`), because the repository is private. Without it, the Updates section tells you so, and you can still update by downloading the newest `.dmg` from the Releases page.
+Updates come from this repository's public Releases page. No GitHub account is needed. You can also update by hand at any time by downloading the newest version from the [download page](https://aslam-khan-glean.github.io/Voxa/).
 
 ## Your privacy
 

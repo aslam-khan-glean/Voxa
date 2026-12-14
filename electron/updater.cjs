@@ -1,18 +1,20 @@
 // Keeps the installed Voxa up to date with the newest GitHub release.
 //
-// Releases are fetched with the GitHub CLI (`gh`), so a private repository works with the
-// account already signed in on this Mac and Voxa never stores a token. A release is only
-// installed if it is newer, signed by the same certificate as the running app, and Voxa is
-// not dictating. The app is then swapped in place and relaunched in the background.
+// The repository is public, so releases are read from GitHub's public API without any
+// account or token. A release is only installed if it is newer, signed by the same
+// certificate as the running app, and Voxa is not dictating. The app is then swapped in
+// place and relaunched in the background.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFile, spawn } = require("child_process");
+const { Readable } = require("stream");
+const { pipeline } = require("stream/promises");
 const { promisify } = require("util");
 
 const run = promisify(execFile);
 const REPO = "aslam-khan-glean/Voxa";
-const GH_PATHS = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"];
+const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const DEFAULT_TIME = "09:00";
 const BUSY_RETRY_MS = 60 * 1000;
 const UPDATED_FLAG = "--voxa-updated";
@@ -46,8 +48,32 @@ function validTime(value) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || "")) ? value : DEFAULT_TIME;
 }
 
-function findGh() {
-  return GH_PATHS.find((candidate) => fs.existsSync(candidate)) || "";
+class FriendlyError extends Error {}
+
+async function latestRelease() {
+  let response;
+  try {
+    response = await fetch(LATEST_URL, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "Voxa-updater" },
+      signal: AbortSignal.timeout(30 * 1000),
+    });
+  } catch {
+    throw new FriendlyError("GitHub could not be reached. Check the internet connection.");
+  }
+  if (response.status === 403 || response.status === 429) {
+    throw new FriendlyError("GitHub is limiting requests from this network right now. Try again in an hour.");
+  }
+  if (response.status === 404) throw new FriendlyError(`No public release of ${REPO} was found.`);
+  if (!response.ok) throw new FriendlyError(`GitHub answered with an error (${response.status}).`);
+  const release = await response.json();
+  const zip = (release.assets || []).find((asset) => asset.name.endsWith(".zip"));
+  return { tag: release.tag_name, zipUrl: zip ? zip.browser_download_url : "", zipName: zip ? zip.name : "" };
+}
+
+async function download(url, file) {
+  const response = await fetch(url, { headers: { "User-Agent": "Voxa-updater" }, signal: AbortSignal.timeout(15 * 60 * 1000) });
+  if (!response.ok || !response.body) throw new Error(`the download failed (${response.status})`);
+  await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(file, { mode: 0o600 }));
 }
 
 function createUpdater({ app, store, isBusy, onStatus }) {
@@ -96,16 +122,15 @@ function createUpdater({ app, store, isBusy, onStatus }) {
     return line.slice("designated => ".length).trim();
   }
 
-  async function install(tag) {
-    const gh = findGh();
+  async function install({ tag, zipUrl }) {
+    if (!zipUrl) throw new Error(`release ${tag} has no .zip download`);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "voxa-update-"));
     const current = appBundle();
     const staged = path.join(path.dirname(current), ".Voxa-update.app");
     try {
-      await run(gh, ["release", "download", tag, "--repo", REPO, "--pattern", "*.zip", "--dir", work], { timeout: 15 * 60 * 1000 });
-      const zip = fs.readdirSync(work).find((f) => f.endsWith(".zip"));
-      if (!zip) throw new Error(`release ${tag} has no .zip download`);
-      await run("/usr/bin/ditto", ["-x", "-k", path.join(work, zip), path.join(work, "unzipped")]);
+      const zip = path.join(work, "Voxa.zip");
+      await download(zipUrl, zip);
+      await run("/usr/bin/ditto", ["-x", "-k", zip, path.join(work, "unzipped")]);
       const fresh = path.join(work, "unzipped", "Voxa.app");
       if (!fs.existsSync(fresh)) throw new Error(`release ${tag} does not contain Voxa.app`);
 
@@ -156,24 +181,14 @@ function createUpdater({ app, store, isBusy, onStatus }) {
     if (!app.isPackaged) {
       return setStatus(false, "Voxa was not updated", `${stamp()}: Voxa is running from source, so there is no installed app to update. Use git pull instead.`);
     }
-    const gh = findGh();
-    if (!gh) {
-      return setStatus(false, "Voxa was not updated", `${stamp()}: The GitHub CLI (gh) is not installed. Install it with "brew install gh", run "gh auth login", then try again.`);
-    }
     let release;
     try {
-      const { stdout } = await run(gh, ["release", "view", "--repo", REPO, "--json", "tagName"], { timeout: 60 * 1000 });
-      release = JSON.parse(stdout);
+      release = await latestRelease();
     } catch (error) {
-      const text = String(error.stderr || error.message || "");
-      const detail = /auth|login|credentials|401|403/i.test(text)
-        ? `GitHub CLI is not signed in to an account that can see ${REPO}. Run "gh auth login", then try again.`
-        : /could not resolve|network|timeout|dial tcp|offline/i.test(text)
-          ? "GitHub could not be reached. Check the internet connection."
-          : `Could not read the latest release of ${REPO}.`;
+      const detail = error instanceof FriendlyError ? error.message : `Could not read the latest release of ${REPO}.`;
       return setStatus(false, "Voxa was not updated", `${stamp()}: ${detail}`);
     }
-    const tag = release.tagName;
+    const { tag } = release;
     if (!isNewer(tag, app.getVersion())) {
       const current = app.getVersion();
       const detail = isNewer(`v${current}`, tag)
@@ -188,7 +203,7 @@ function createUpdater({ app, store, isBusy, onStatus }) {
       return store.get("updateStatus");
     }
     try {
-      await install(tag);
+      await install(release);
       return store.get("updateStatus");
     } catch (error) {
       return setStatus(false, "Voxa was not updated", `${stamp()}: ${error.message || error}. The current version was kept.`);

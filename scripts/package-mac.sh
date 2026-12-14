@@ -111,7 +111,9 @@ ln -s /Applications "$STAGE/Applications"
 DMG="$OUT/$NAME-$VERSION-$ARCH.dmg"
 hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 ditto -c -k --keepParent "$APP" "$OUT/$NAME-$VERSION-$ARCH.zip"
+# Same disk image under a fixed name, so releases/latest/download/Voxa.dmg always works.
+cp "$DMG" "$OUT/$NAME.dmg"
 
 echo
 echo "Done:"
-du -sh "$APP" "$DMG" "$OUT/$NAME-$VERSION-$ARCH.zip"
+du -sh "$APP" "$DMG" "$OUT/$NAME.dmg" "$OUT/$NAME-$VERSION-$ARCH.zip"

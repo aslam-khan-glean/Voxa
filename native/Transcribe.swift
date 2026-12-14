@@ -1,7 +1,67 @@
+import AVFoundation
 import AppKit
 import Darwin
 import Foundation
 import Speech
+
+// macOS 26+ on-device engines. "dictation" is tuned for dictated text with punctuation,
+// "speech" for long-form transcription. Both download their model once through the
+// system asset store; recognition itself stays on this Mac.
+@available(macOS 26.0, *)
+enum ModernEngine {
+    static func ensureAssets(_ modules: [any SpeechModule]) async throws {
+        if let request = try await AssetInventory.assetInstallationRequest(supporting: modules) {
+            try await request.downloadAndInstall()
+        }
+    }
+
+    static func prepare() async throws {
+        let requested = Locale(identifier: "en-US")
+        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) else {
+            throw NSError(domain: "Voxa", code: 1, userInfo: [NSLocalizedDescriptionKey: "English (US) is not supported by SpeechTranscriber."])
+        }
+        try await ensureAssets([SpeechTranscriber(locale: locale, preset: .transcription)])
+    }
+
+    static func run(url: URL, engine: String, phrases: [String]) async throws -> String {
+        let requested = Locale(identifier: "en-US")
+        let file = try AVAudioFile(forReading: url)
+        let context = AnalysisContext()
+        if !phrases.isEmpty {
+            context.contextualStrings[.general] = phrases
+        }
+        if engine == "speech" {
+            let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) ?? requested
+            let module = SpeechTranscriber(locale: locale, preset: .transcription)
+            try await ensureAssets([module])
+            let analyzer = SpeechAnalyzer(modules: [module])
+            try await analyzer.setContext(context)
+            async let text: String = module.results.reduce(into: "") { acc, result in
+                if result.isFinal { acc += String(result.text.characters) }
+            }
+            if let end = try await analyzer.analyzeSequence(from: file) {
+                try await analyzer.finalizeAndFinish(through: end)
+            } else {
+                await analyzer.cancelAndFinishNow()
+            }
+            return try await text
+        }
+        let locale = await DictationTranscriber.supportedLocale(equivalentTo: requested) ?? requested
+        let module = DictationTranscriber(locale: locale, preset: .longDictation)
+        try await ensureAssets([module])
+        let analyzer = SpeechAnalyzer(modules: [module])
+        try await analyzer.setContext(context)
+        async let text: String = module.results.reduce(into: "") { acc, result in
+            if result.isFinal { acc += String(result.text.characters) }
+        }
+        if let end = try await analyzer.analyzeSequence(from: file) {
+            try await analyzer.finalizeAndFinish(through: end)
+        } else {
+            await analyzer.cancelAndFinishNow()
+        }
+        return try await text
+    }
+}
 
 private func disclaimParentResponsibility() {
     if ProcessInfo.processInfo.environment["VOXA_TCC_DISCLAIMED"] == "1" {
@@ -56,6 +116,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.set("en_US", forKey: "AppleLocale")
 
         let args = CommandLine.arguments
+        if args.count >= 2, args[1] == "--prepare" {
+            guard #available(macOS 26.0, *) else {
+                fputs("legacy\n", stdout)
+                NSApp.terminate(nil)
+                return
+            }
+            Task {
+                do {
+                    try await ModernEngine.prepare()
+                    fputs("speech\n", stdout)
+                } catch {
+                    fputs("legacy\n", stdout)
+                    fputs(error.localizedDescription + "\n", stderr)
+                }
+                fflush(stdout)
+                await MainActor.run { NSApp.terminate(nil) }
+            }
+            return
+        }
         if args.count >= 2, args[1] == "--auth-status" || args[1] == "--request-auth" {
             func name(_ status: SFSpeechRecognizerAuthorizationStatus) -> String {
                 switch status {
@@ -89,10 +168,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let wavURL = URL(fileURLWithPath: args[1])
         let outPath = args.count >= 4 ? args[3] : ""
         let contextPath = args.count >= 5 ? args[4] : ""
+        let requestedEngine = ProcessInfo.processInfo.environment["VOXA_ENGINE"] ?? "auto"
+        var usedEngine = requestedEngine == "auto" ? "speech" : requestedEngine
+        var fallbackReason = ""
+        var errorDetail = ""
+
+        // Diagnostics only: which engine ran and why. Never contains audio or transcript text.
+        func writeMeta(ok: Bool) {
+            guard !outPath.isEmpty else { return }
+            let meta: [String: Any] = ["engine": usedEngine, "requested": requestedEngine, "fallback": fallbackReason, "error": errorDetail, "ok": ok]
+            if let data = try? JSONSerialization.data(withJSONObject: meta) {
+                try? data.write(to: URL(fileURLWithPath: outPath + ".meta"))
+            }
+        }
 
         func succeed(_ text: String) {
             fputs(text + "\n", stdout)
             fflush(stdout)
+            writeMeta(ok: true)
             if !outPath.isEmpty {
                 try? text.write(toFile: outPath, atomically: true, encoding: .utf8)
             }
@@ -101,6 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         func fail(_ message: String) {
             fputs(message + "\n", stderr)
+            writeMeta(ok: false)
             if !outPath.isEmpty {
                 try? ("ERROR: " + message).write(toFile: outPath, atomically: true, encoding: .utf8)
             }
@@ -171,57 +265,100 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             self.recognizer = rec
+            // Audio must never leave this Mac, so there is no server fallback.
+            guard rec.supportsOnDeviceRecognition else {
+                fail("On-device English speech recognition is not available. Turn on Dictation in System Settings → Keyboard → Dictation, set the language to English (US), then try again.")
+                return
+            }
+            let request = SFSpeechURLRecognitionRequest(url: wavURL)
+            request.shouldReportPartialResults = false
+            request.taskHint = .dictation
+            request.requiresOnDeviceRecognition = true
+            if #available(macOS 13.0, *) {
+                request.addsPunctuation = true
+            }
             let phrases = contextPhrases()
-            func startTask(onDevice: Bool) {
-                let request = SFSpeechURLRecognitionRequest(url: wavURL)
-                request.shouldReportPartialResults = false
-                request.taskHint = .dictation
-                if onDevice, rec.supportsOnDeviceRecognition {
-                    request.requiresOnDeviceRecognition = true
-                }
-                if #available(macOS 13.0, *) {
-                    request.addsPunctuation = true
-                }
-                if !phrases.isEmpty {
-                    request.contextualStrings = phrases
-                }
-                self.task = rec.recognitionTask(with: request) { result, error in
-                    if let error {
-                        let message = error.localizedDescription
-                        if onDevice, message.range(of: "siri|dictation|disabled|offline", options: [.regularExpression, .caseInsensitive]) != nil {
-                            self.task?.cancel()
-                            startTask(onDevice: false)
-                            return
-                        }
-                        if message.range(of: "siri|dictation are disabled", options: [.regularExpression, .caseInsensitive]) != nil {
-                            fail("Turn on Dictation in System Settings → Keyboard → Dictation, set the language to English (US), then try again.")
-                            return
-                        }
-                        fail(message)
+            if !phrases.isEmpty {
+                request.contextualStrings = phrases
+            }
+            self.task = rec.recognitionTask(with: request) { result, error in
+                if let error {
+                    let message = error.localizedDescription
+                    let ns = error as NSError
+                    errorDetail = "\(ns.domain) \(ns.code): \(String(message.prefix(160)))"
+                    if message.range(of: "siri|dictation|disabled", options: [.regularExpression, .caseInsensitive]) != nil {
+                        fail("Turn on Dictation in System Settings → Keyboard → Dictation, set the language to English (US), then try again.")
                         return
                     }
-                    guard let result, result.isFinal else { return }
-                    let text = englishText(result.bestTranscription.formattedString)
-                    if text.isEmpty {
+                    if message.range(of: "no speech", options: [.regularExpression, .caseInsensitive]) != nil {
                         fail("I didn't catch that. Speak a little longer, then pause.")
-                    } else {
-                        succeed(text)
+                        return
+                    }
+                    fail(message)
+                    return
+                }
+                guard let result, result.isFinal else { return }
+                let text = englishText(result.bestTranscription.formattedString)
+                if text.isEmpty {
+                    fail("I didn't catch that. Speak a little longer, then pause.")
+                } else {
+                    succeed(text)
+                }
+            }
+        }
+
+        func runLegacy(reason: String) {
+            usedEngine = "legacy"
+            fallbackReason = reason
+            transcribe()
+        }
+
+        // "auto" uses SpeechTranscriber (measured most accurate and fastest on the Voxa eval
+        // set) and falls back to the older on-device recognizer if it cannot run.
+        func transcribeSelected() {
+            if requestedEngine == "legacy" {
+                transcribe()
+                return
+            }
+            guard #available(macOS 26.0, *) else {
+                runLegacy(reason: "macos-before-26")
+                return
+            }
+            let phrases = contextPhrases()
+            let engine = requestedEngine == "auto" ? "speech" : requestedEngine
+            Task {
+                do {
+                    let text = englishText(try await ModernEngine.run(url: wavURL, engine: engine, phrases: phrases))
+                    await MainActor.run {
+                        if text.isEmpty {
+                            fail("I didn't catch that. Speak a little longer, then pause.")
+                        } else {
+                            succeed(text)
+                        }
+                    }
+                } catch {
+                    let reason = error.localizedDescription
+                    await MainActor.run {
+                        if requestedEngine == "auto" {
+                            runLegacy(reason: String(reason.prefix(160)))
+                        } else {
+                            fail("ENGINE(\(engine)): \(reason)")
+                        }
                     }
                 }
             }
-            startTask(onDevice: true)
         }
 
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized:
-            transcribe()
+            transcribeSelected()
         case .denied, .restricted:
             fail("Enable Speech Recognition for Voxa in System Settings → Privacy & Security → Speech Recognition.")
         case .notDetermined:
             SFSpeechRecognizer.requestAuthorization { status in
                 DispatchQueue.main.async {
                     if status == .authorized {
-                        transcribe()
+                        transcribeSelected()
                     } else {
                         fail("Enable Speech Recognition for Voxa in System Settings → Privacy & Security → Speech Recognition.")
                     }

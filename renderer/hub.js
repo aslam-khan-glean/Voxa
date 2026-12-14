@@ -245,7 +245,7 @@ function renderDictionary() {
       term.required = true;
       const hint = el("input", "input");
       hint.value = item.hint || "";
-      hint.placeholder = "Note (optional)";
+      hint.placeholder = "Sounds like (optional)";
       pair.append(term, hint);
       const bar = el("div", "edit-actions");
       bar.append(

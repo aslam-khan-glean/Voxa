@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <body>
+    <script src="../../renderer/capture.js"></script>
+    <script src="legacy-capture.js"></script>
+    <script>
+      const toBase64 = (arrayBuffer) => {
+        const bytes = new Uint8Array(arrayBuffer);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x2000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x2000));
+        return btoa(binary);
+      };
+      let cap = null;
+      window.h = {
+        async newOpen(processing) {
+          cap = new VoxaCapture({ processing, workletUrl: new URL("../../renderer/pcm-worklet.js", location.href).href });
+          return cap.open();
+        },
+        newMark() {
+          cap.markStart();
+        },
+        async newFinish(tailMs) {
+          const out = await cap.finish({ tailMs });
+          return out ? { base64: toBase64(out.wav), stats: out.stats } : null;
+        },
+        legacyStart: () => LegacyCapture.start(),
+        async legacyStop() {
+          const wav = await LegacyCapture.stop();
+          return wav ? { base64: toBase64(wav) } : null;
+        },
+      };
+    </script>
+  </body>
+</html>

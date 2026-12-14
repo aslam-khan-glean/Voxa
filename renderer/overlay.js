@@ -8,103 +8,35 @@ for (let i = 0; i < 4; i += 1) wave.appendChild(document.createElement("i"));
 const bars = [...wave.children];
 const BAR_SHAPE = [0.55, 1, 0.8, 0.45];
 
+// The microphone opens this long into a push-to-talk hold, so a quick ⌥ tap or ⌥+key
+// shortcut (which cancels the hold) usually never touches it, while speech that starts
+// before the hold threshold is still captured.
+const PREROLL_DELAY_MS = 120;
+const PREROLL_GIVE_UP_MS = 2500;
+
+// idle → (arming → prerolling) → listening → stopping → idle
 let recState = "idle";
 let pendingStop = false;
-let mediaStream = null;
-let mediaRecorder = null;
-let analyser = null;
-let audioContext = null;
-let chunks = [];
-let raf = 0;
-let turnId = 0;
+let capture = null;
 let captureGen = 0;
-let cancelled = false;
+let prerollTimer = 0;
+let prerollGiveUp = 0;
+let turnId = 0;
 let startedAt = 0;
 let clock = 0;
 let lastPreview = "";
 let shortcutLabel = "⌥";
+let level = 0;
 
-function setBars(level) {
+function setBars(value) {
   bars.forEach((el, index) => {
-    el.style.height = `${Math.round(3 + level * 9 * BAR_SHAPE[index])}px`;
+    el.style.height = `${Math.round(3 + value * 9 * BAR_SHAPE[index])}px`;
   });
 }
 
-function stopMeters() {
-  cancelAnimationFrame(raf);
-  raf = 0;
-  if (audioContext) {
-    audioContext.close().catch(() => {});
-    audioContext = null;
-  }
-  analyser = null;
-}
-
-function watchLevels(stream) {
-  audioContext = new AudioContext();
-  const source = audioContext.createMediaStreamSource(stream);
-  analyser = audioContext.createAnalyser();
-  analyser.fftSize = 256;
-  source.connect(analyser);
-  const data = new Uint8Array(analyser.fftSize);
-  const loop = () => {
-    if (!analyser) return;
-    analyser.getByteTimeDomainData(data);
-    let sum = 0;
-    for (let i = 0; i < data.length; i += 1) {
-      const v = (data[i] - 128) / 128;
-      sum += v * v;
-    }
-    setBars(Math.min(1, Math.sqrt(sum / data.length) * 8));
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-}
-
-function downsample(input, fromRate, toRate) {
-  if (fromRate === toRate) return input;
-  const ratio = fromRate / toRate;
-  const length = Math.round(input.length / ratio);
-  const output = new Float32Array(length);
-  for (let i = 0; i < length; i += 1) {
-    const start = Math.round(i * ratio);
-    const end = Math.max(start + 1, Math.round((i + 1) * ratio));
-    let sum = 0;
-    let count = 0;
-    for (let j = start; j < end && j < input.length; j += 1) {
-      sum += input[j];
-      count += 1;
-    }
-    output[i] = count ? sum / count : 0;
-  }
-  return output;
-}
-
-function encodeWav(float32, sampleRate) {
-  const buffer = new ArrayBuffer(44 + float32.length * 2);
-  const view = new DataView(buffer);
-  const write = (offset, string) => {
-    for (let i = 0; i < string.length; i += 1) view.setUint8(offset + i, string.charCodeAt(i));
-  };
-  write(0, "RIFF");
-  view.setUint32(4, 36 + float32.length * 2, true);
-  write(8, "WAVE");
-  write(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  write(36, "data");
-  view.setUint32(40, float32.length * 2, true);
-  let offset = 44;
-  for (let i = 0; i < float32.length; i += 1, offset += 2) {
-    const s = Math.max(-1, Math.min(1, float32[i]));
-    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-  }
-  return buffer;
+function onLevel(rms) {
+  level = Math.min(1, rms * 8);
+  if (recState === "listening") setBars(level);
 }
 
 function toBase64(arrayBuffer) {
@@ -135,112 +67,106 @@ function stopClock() {
   clock = 0;
 }
 
-function stopTracks() {
-  if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
-  mediaStream = null;
+function clearPrerollTimers() {
+  clearTimeout(prerollTimer);
+  clearTimeout(prerollGiveUp);
+  prerollTimer = 0;
+  prerollGiveUp = 0;
 }
 
 function abortCapture() {
   captureGen += 1;
-  cancelled = true;
+  clearPrerollTimers();
   pendingStop = false;
   stopClock();
-  stopMeters();
-  try {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-  } catch {
-    /* already stopped */
-  }
-  mediaRecorder = null;
-  stopTracks();
-  chunks = [];
+  if (capture) capture.abort();
+  capture = null;
   recState = "idle";
   setBars(0.2);
 }
 
-async function startCapture(deviceId) {
-  const gen = (captureGen += 1);
-  cancelled = false;
-  chunks = [];
-  const audio = deviceId
-    ? { deviceId: { exact: deviceId }, echoCancellation: true, noiseSuppression: true }
-    : { echoCancellation: true, noiseSuppression: true };
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio });
-  } catch (error) {
-    if (gen !== captureGen || cancelled) return;
-    const denied = /denied|not allowed|permission/i.test(error.message || "");
+function openCapture(deviceId) {
+  const gen = captureGen;
+  const cap = new VoxaCapture({ onLevel });
+  capture = cap;
+  cap.open(deviceId).catch((error) => {
+    if (gen !== captureGen || capture !== cap) return;
+    const wasListening = recState === "listening" || recState === "stopping";
+    abortCapture();
+    // A failed pre-roll stays silent; "listening" opens the microphone again and reports.
+    if (!wasListening) return;
+    const denied = /denied|not allowed|permission/i.test(`${error.name} ${error.message}`);
     window.voxa.fail(denied ? "Microphone permission needed" : "Microphone unavailable.");
-    return;
+  });
+  return cap;
+}
+
+function beginPreroll(payload) {
+  if (recState !== "idle") return;
+  recState = "arming";
+  clearPrerollTimers();
+  prerollTimer = setTimeout(() => {
+    prerollTimer = 0;
+    if (recState !== "arming") return;
+    recState = "prerolling";
+    openCapture(payload.microphoneId);
+  }, PREROLL_DELAY_MS);
+  // Safety net: a hold that never turns into "listening" must not leave the mic open.
+  prerollGiveUp = setTimeout(() => {
+    if (recState === "arming" || recState === "prerolling") abortCapture();
+  }, (payload.holdMs || 500) + PREROLL_GIVE_UP_MS);
+}
+
+function beginListening(payload) {
+  clearPrerollTimers();
+  if (recState !== "prerolling" || !capture) {
+    abortCapture();
+    openCapture(payload.microphoneId);
   }
-  if (gen !== captureGen || cancelled || recState !== "listening") {
-    stream.getTracks().forEach((track) => track.stop());
-    return;
-  }
-  mediaStream = stream;
-  watchLevels(stream);
+  recState = "listening";
+  capture.markStart();
   startClock();
-  mediaRecorder = new MediaRecorder(stream);
-  mediaRecorder.ondataavailable = (event) => {
-    if (event.data && event.data.size) chunks.push(event.data);
-  };
-  mediaRecorder.start(80);
-  if (pendingStop || recState !== "listening") stopCapture();
+  if (pendingStop) stopCapture();
 }
 
 async function stopCapture() {
-  if (cancelled || recState === "stopping") return;
+  if (recState !== "listening") return;
   recState = "stopping";
   pendingStop = false;
   const elapsed = Date.now() - startedAt;
   const thisTurn = turnId;
   const gen = captureGen;
+  const cap = capture;
   stopClock();
-  stopMeters();
-  const recorder = mediaRecorder;
-  mediaRecorder = null;
-  if (!recorder) {
-    captureGen += 1;
-    cancelled = true;
-    stopTracks();
+  setBars(0.2);
+  if (!cap) {
     window.voxa.fail("No speech detected.");
     return;
   }
-  await new Promise((resolve) => {
-    if (recorder.state === "inactive") return resolve();
-    recorder.onstop = resolve;
-    try {
-      recorder.stop();
-    } catch {
-      resolve();
-    }
-  });
-  stopTracks();
-  if (cancelled || gen !== captureGen || thisTurn !== turnId) return;
-  const blob = new Blob(chunks, { type: chunks[0]?.type || "audio/webm" });
-  chunks = [];
-  if (blob.size < 200) {
-    window.voxa.fail("No speech detected.");
-    return;
-  }
+  let take = null;
   try {
-    const ctx = new AudioContext();
-    const audioBuf = await ctx.decodeAudioData(await blob.arrayBuffer());
-    await ctx.close();
-    const pcm = downsample(audioBuf.getChannelData(0), audioBuf.sampleRate, 16000);
-    const wav = encodeWav(pcm, 16000);
-    if (cancelled || thisTurn !== turnId) return;
-    await window.voxa.completeAudio({
-      mime: "audio/wav",
-      base64: toBase64(wav),
-      turnId: thisTurn,
-      durationMs: elapsed,
-    });
+    take = await cap.finish();
   } catch (error) {
-    if (cancelled || thisTurn !== turnId) return;
+    if (gen !== captureGen || thisTurn !== turnId) return;
+    capture = null;
+    recState = "idle";
     window.voxa.fail(error.message || "Could not process the recording.");
+    return;
   }
+  if (gen !== captureGen || thisTurn !== turnId) return;
+  capture = null;
+  recState = "idle";
+  if (!take) {
+    window.voxa.fail("No speech detected.");
+    return;
+  }
+  await window.voxa.completeAudio({
+    mime: "audio/wav",
+    base64: toBase64(take.wav),
+    turnId: thisTurn,
+    durationMs: elapsed,
+    capture: take.stats,
+  });
 }
 
 const LABELS = {
@@ -282,42 +208,31 @@ function applyState(payload) {
   lastPreview = payload.preview || lastPreview;
   document.documentElement.dataset.theme = payload.resolvedTheme || "light";
 
-  if (payload.turnId && payload.turnId !== turnId) {
-    if (next === "listening") abortCapture();
-    turnId = payload.turnId;
-  } else if (payload.turnId) {
-    turnId = payload.turnId;
-  }
+  const newTurn = Boolean(payload.turnId && payload.turnId !== turnId);
+  if (payload.turnId && next !== "arming") turnId = payload.turnId;
 
   paint(next, payload);
-  if (next === "hidden" || next === "arming") return;
+
+  if (next === "arming") {
+    beginPreroll(payload);
+    return;
+  }
 
   if (next === "listening") {
-    pendingStop = false;
-    if (recState !== "listening") {
-      recState = "listening";
-      startCapture(payload.microphoneId);
-    }
+    if (recState === "listening" && newTurn) abortCapture();
+    if (recState !== "listening") beginListening(payload);
     return;
   }
 
   if (next === "stopping" || next === "transcribing") {
     if (recState === "listening") stopCapture();
-    else if (recState === "idle") pendingStop = true;
-    else recState = next === "stopping" ? "stopping" : "transcribing";
+    else if (recState === "arming" || recState === "prerolling") pendingStop = true;
     return;
   }
 
-  if (next === "idle" || next === "done" || next === "error") {
-    if (recState === "listening" || recState === "stopping") {
-      if (next === "done") {
-        stopClock();
-        stopMeters();
-        stopTracks();
-      } else abortCapture();
-    }
-    recState = next === "error" ? "idle" : next;
-    cancelled = recState === "idle";
+  if (next === "hidden" || next === "idle" || next === "done" || next === "error") {
+    if (recState === "stopping") return;
+    if (recState !== "idle") abortCapture();
     setBars(0.2);
   }
 }
@@ -325,3 +240,4 @@ function applyState(payload) {
 window.voxa.onState(applyState);
 window.voxa.getState().then(applyState);
 setBars(0.2);
+VoxaCapture.warm();

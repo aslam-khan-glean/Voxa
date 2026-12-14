@@ -1,0 +1,153 @@
+{
+  "voice": "Samantha",
+  "dictionary": ["Voxa", "Glean", "Priya", "Figma", "Kubernetes", "PostgreSQL", "Redis", "OAuth", "Salesforce", "Copilot"],
+  "clips": [
+    {
+      "id": "short-1",
+      "category": "short",
+      "altVoice": "Samantha",
+      "say": "hey can you help me prepare a customer update and send it tomorrow morning",
+      "reference": "Hey, can you help me prepare a customer update and send it tomorrow morning?"
+    },
+    {
+      "id": "short-2",
+      "category": "short",
+      "altVoice": "Reed (English (US))",
+      "say": "Thanks, I'll take a look this afternoon.",
+      "reference": "Thanks, I'll take a look this afternoon."
+    },
+    {
+      "id": "short-3",
+      "category": "short",
+      "altVoice": "Flo (English (US))",
+      "say": "Let's move the meeting to Thursday.",
+      "reference": "Let's move the meeting to Thursday."
+    },
+    {
+      "id": "long-1",
+      "category": "long",
+      "altVoice": "Samantha",
+      "say": "I wanted to give everyone a quick update on the onboarding project. Over the last two weeks we interviewed twelve customers and the main theme was that setup takes too long. Most people got stuck on the permissions step, and a few gave up before they finished. Our plan is to simplify that screen, add a short video, and send a follow up email the next day. If this works, we expect the completion rate to go up noticeably by the end of the quarter. Please send me any feedback before Friday so we can lock the plan.",
+      "reference": "I wanted to give everyone a quick update on the onboarding project. Over the last two weeks we interviewed twelve customers, and the main theme was that setup takes too long. Most people got stuck on the permissions step, and a few gave up before they finished. Our plan is to simplify that screen, add a short video, and send a follow-up email the next day. If this works, we expect the completion rate to go up noticeably by the end of the quarter. Please send me any feedback before Friday so we can lock the plan."
+    },
+    {
+      "id": "long-2",
+      "category": "long",
+      "altVoice": "Eddy (English (US))",
+      "say": "So here is what happened yesterday. The deploy went out around noon and everything looked fine at first. About an hour later the error rate started climbing, mostly on the checkout page. We rolled back, and things recovered within ten minutes. The root cause was a configuration change that nobody had reviewed. Going forward, every config change will need a second approval, and we will add an alert that fires much earlier.",
+      "reference": "So here is what happened yesterday. The deploy went out around noon, and everything looked fine at first. About an hour later the error rate started climbing, mostly on the checkout page. We rolled back, and things recovered within ten minutes. The root cause was a configuration change that nobody had reviewed. Going forward, every config change will need a second approval, and we will add an alert that fires much earlier."
+    },
+    {
+      "id": "conv-1",
+      "category": "conversational",
+      "altVoice": "Sandy (English (US))",
+      "say": "so I was thinking we could grab lunch after the demo unless you already have plans let me know what works for you",
+      "reference": "So I was thinking we could grab lunch after the demo, unless you already have plans. Let me know what works for you."
+    },
+    {
+      "id": "conv-2",
+      "category": "conversational",
+      "altVoice": "Rocko (English (US))",
+      "say": "honestly I think the new design looks great but the buttons feel a little small on my laptop",
+      "reference": "Honestly, I think the new design looks great, but the buttons feel a little small on my laptop."
+    },
+    {
+      "id": "fast-1",
+      "category": "fast",
+      "altVoice": "Samantha",
+      "rate": 270,
+      "say": "Can you check whether the report is ready and if it is send it to the whole team before the end of the day",
+      "reference": "Can you check whether the report is ready, and if it is, send it to the whole team before the end of the day?"
+    },
+    {
+      "id": "slow-1",
+      "category": "slow",
+      "altVoice": "Shelley (English (US))",
+      "rate": 120,
+      "say": "Please remind me to call the dentist on Monday morning.",
+      "reference": "Please remind me to call the dentist on Monday morning."
+    },
+    {
+      "id": "pause-1",
+      "category": "pauses",
+      "altVoice": "Reed (English (US))",
+      "say": "I think we should [[slnc 1500]] probably push the launch [[slnc 1300]] to next week, because the testing is not finished yet.",
+      "reference": "I think we should probably push the launch to next week, because the testing is not finished yet."
+    },
+    {
+      "id": "pause-2",
+      "category": "pauses",
+      "altVoice": "Flo (English (US))",
+      "say": "The main thing to remember is [[slnc 2000]] we need everyone's numbers by Wednesday.",
+      "reference": "The main thing to remember is we need everyone's numbers by Wednesday."
+    },
+    {
+      "id": "tech-1",
+      "category": "technical",
+      "altVoice": "Eddy (English (US))",
+      "say": "Restart the Kubernetes pod, then check the Redis cache and the PostgreSQL logs.",
+      "reference": "Restart the Kubernetes pod, then check the Redis cache and the PostgreSQL logs."
+    },
+    {
+      "id": "tech-2",
+      "category": "technical",
+      "altVoice": "Samantha",
+      "say": "The API returns a JSON payload over HTTPS, and the client refreshes the OAuth token every hour.",
+      "reference": "The API returns a JSON payload over HTTPS, and the client refreshes the OAuth token every hour."
+    },
+    {
+      "id": "names-1",
+      "category": "names",
+      "altVoice": "Sandy (English (US))",
+      "say": "Ask Priya to share the Figma file in the Slack channel before the Salesforce review.",
+      "reference": "Ask Priya to share the Figma file in the Slack channel before the Salesforce review."
+    },
+    {
+      "id": "names-2",
+      "category": "names",
+      "altVoice": "Grandpa (English (US))",
+      "say": "We're comparing GitHub Copilot, Cursor and Glean for the engineering team.",
+      "reference": "We're comparing GitHub Copilot, Cursor and Glean for the engineering team."
+    },
+    {
+      "id": "names-guard",
+      "category": "names",
+      "altVoice": "Reed (English (US))",
+      "say": "Please clean up the old branches and move the cursor to the end of the line.",
+      "reference": "Please clean up the old branches and move the cursor to the end of the line."
+    },
+    {
+      "id": "num-1",
+      "category": "numbers",
+      "altVoice": "Samantha",
+      "say": "The invoice for $1,250 is due on March 15th, 2027.",
+      "reference": "The invoice for $1,250 is due on March 15th, 2027."
+    },
+    {
+      "id": "num-2",
+      "category": "numbers",
+      "altVoice": "Rocko (English (US))",
+      "say": "Call me at 3:30 PM. We need 25% more capacity by the third quarter.",
+      "reference": "Call me at 3:30 PM. We need 25% more capacity by the third quarter."
+    },
+    {
+      "id": "words-1",
+      "category": "common-words",
+      "altVoice": "Shelley (English (US))",
+      "say": "I mean it, the trial period ends next week, so get a quote from them and let me know what kind of plan they offer.",
+      "reference": "I mean it, the trial period ends next week, so get a quote from them and let me know what kind of plan they offer."
+    },
+    {
+      "id": "words-2",
+      "category": "common-words",
+      "altVoice": "Eddy (English (US))",
+      "say": "It went well today. There is no time to waste, and it lets you see what is right.",
+      "reference": "It went well today. There is no time to waste, and it lets you see what is right."
+    }
+  ],
+  "variants": [
+    { "suffix": "quiet", "gainDb": -26, "clips": ["short-1", "conv-1", "tech-1", "long-1"] },
+    { "suffix": "noise", "snrDb": 10, "noise": "pink", "clips": ["short-1", "conv-1", "tech-1", "names-1", "num-1", "long-1"] },
+    { "suffix": "babble", "snrDb": 12, "noise": "babble", "clips": ["short-2", "conv-2", "tech-2", "names-2"] }
+  ]
+}

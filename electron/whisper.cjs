@@ -15,14 +15,32 @@ const bin = path.join(appBundle, "Contents", "MacOS", "voxa-transcribe");
 
 let status = "ready";
 let statusError = "";
+// "speech" (macOS 26+ SpeechTranscriber) or "legacy" (SFSpeechRecognizer), as reported by
+// `voxa-transcribe --prepare`, which also installs the on-device model if it is missing.
+let preparedEngine = "";
 
 function getStatus() {
-  return { status, error: statusError };
+  return { status, error: statusError, engine: preparedEngine };
+}
+
+function expectedEngine() {
+  if (preparedEngine) return preparedEngine;
+  return Number(os.release().split(".")[0]) >= 25 ? "speech" : "legacy";
 }
 
 function warmup() {
   status = fs.existsSync(bin) ? "ready" : "error";
-  if (status === "error") statusError = "Missing Voxa Transcribe helper.";
+  if (status === "error") {
+    statusError = "Missing Voxa Transcribe helper.";
+    return Promise.resolve();
+  }
+  execFileAsync(bin, ["--prepare"], { timeout: 10 * 60 * 1000 })
+    .then(({ stdout }) => {
+      preparedEngine = stdout.trim() === "speech" ? "speech" : "legacy";
+    })
+    .catch(() => {
+      preparedEngine = "legacy";
+    });
   return Promise.resolve();
 }
 
@@ -65,8 +83,9 @@ function readResult(outPath) {
   return text;
 }
 
-// macOS recognition slows down more than linearly on long audio (measured: 90 s of speech
-// in 8 s, 265 s in 68 s), so long takes are cut at pauses into ~40 s pieces.
+// The legacy recognizer slows down more than linearly on long audio (measured: 90 s of
+// speech in 8 s, 265 s in 68 s), so for it long takes are cut at pauses into ~40 s pieces.
+// SpeechTranscriber does not need this (149 s of speech in 1.6 s) and gets the whole take.
 const SEGMENT_TARGET_S = 40;
 const SEGMENT_MAX_S = 50;
 const SEARCH_BACK_S = 10;
@@ -174,23 +193,50 @@ function isNoSpeech(error) {
   return /didn't catch that|no speech/i.test(String(error && error.message));
 }
 
-async function transcribeFile(buffer, seconds, ctxPath, env, tag) {
+function readMeta(outPath) {
+  try {
+    return JSON.parse(fs.readFileSync(`${outPath}.meta`, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+async function transcribeFile(buffer, seconds, ctxPath, env, tag, diag) {
   const wavPath = path.join(os.tmpdir(), `voxa-${process.pid}-${Date.now()}-${tag}.wav`);
   const outPath = `${wavPath}.txt`;
-  fs.writeFileSync(wavPath, buffer);
+  fs.writeFileSync(wavPath, buffer, { mode: 0o600 });
+  const started = Date.now();
   try {
     await runHelper([wavPath, "en-US", outPath, ctxPath], env, helperTimeoutMs(seconds));
     return readResult(outPath);
   } catch (error) {
     if (isNoSpeech(error)) throw error;
-    throw new Error(friendlySpawnError(error));
+    const wrapped = new Error(friendlySpawnError(error));
+    wrapped.timedOut = Boolean(error.killed || error.signal === "SIGTERM");
+    throw wrapped;
   } finally {
+    const meta = readMeta(outPath);
+    diag.helperMs += Date.now() - started;
+    diag.engine = meta.engine || diag.engine;
+    if (meta.fallback) diag.fallback = meta.fallback;
+    if (meta.error) diag.helperError = meta.error;
     fs.unlink(wavPath, () => {});
     fs.unlink(outPath, () => {});
+    fs.unlink(`${outPath}.meta`, () => {});
   }
 }
 
+// Returns the transcript and diagnostics; `diag` never contains audio or transcript text.
 async function transcribeWav(buffer, context = []) {
+  const diag = { engine: "", fallback: "", helperError: "", helperMs: 0, segments: 1 };
+  const text = await transcribeWavInner(buffer, context, diag).catch((error) => {
+    error.diag = diag;
+    throw error;
+  });
+  return { text, diag };
+}
+
+async function transcribeWavInner(buffer, context, diag) {
   if (!fs.existsSync(bin)) {
     throw new Error("Speech helper is missing. Restart Voxa from the voxa folder.");
   }
@@ -205,17 +251,18 @@ async function transcribeWav(buffer, context = []) {
   };
   try {
     const wav = parseWav(buffer);
-    if (!wav) return await transcribeFile(buffer, buffer.length / 32000, ctxPath, env, "all");
-    const segments = splitAtPauses(wav.samples, wav.sampleRate);
+    if (!wav) return await transcribeFile(buffer, buffer.length / 32000, ctxPath, env, "all", diag);
+    const segments = expectedEngine() === "speech" ? [[0, wav.samples.length]] : splitAtPauses(wav.samples, wav.sampleRate);
+    diag.segments = segments.length;
     if (segments.length === 1) {
-      return await transcribeFile(buffer, wav.samples.length / wav.sampleRate, ctxPath, env, "all");
+      return await transcribeFile(buffer, wav.samples.length / wav.sampleRate, ctxPath, env, "all", diag);
     }
     const parts = [];
     for (let i = 0; i < segments.length; i += 1) {
       const [from, to] = segments[i];
       const piece = wav.samples.subarray(from, to);
       try {
-        parts.push(await transcribeFile(encodeWav(piece, wav.sampleRate), piece.length / wav.sampleRate, ctxPath, env, `p${i}`));
+        parts.push(await transcribeFile(encodeWav(piece, wav.sampleRate), piece.length / wav.sampleRate, ctxPath, env, `p${i}`, diag));
       } catch (error) {
         if (!isNoSpeech(error)) throw error;
       }

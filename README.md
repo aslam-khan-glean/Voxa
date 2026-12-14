@@ -38,7 +38,7 @@ Voxa understands **English** only.
 ## What you need
 
 - A Mac with **Apple Silicon** (M1, M2, M3, M4 or newer). To check, open the Apple menu → **About This Mac** and look for "Chip: Apple M…".
-- **macOS 13 Ventura** or newer.
+- **macOS 13 Ventura** or newer. **macOS 26 Tahoe** or newer is recommended: Voxa then uses Apple's newest speech engine, which is more accurate and much faster. On older versions, turn on Dictation in System Settings → Keyboard → Dictation, with the language set to English (US).
 - A microphone. The one built into your Mac is fine.
 
 ## Install Voxa
@@ -121,8 +121,9 @@ The Voxa window has four sections:
 
 ## Your privacy
 
-- **Nothing leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking.
+- **Nothing leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking. The first time Voxa starts, macOS may download Apple's English speech model; your voice is never sent anywhere.
 - **Audio is deleted** right after each dictation is transcribed.
+- **A small diagnostics log** (`voxa-diagnostics.log`) records timings, audio levels and which speech engine ran for each dictation. It never contains your words or your audio.
 - **Your history, dictionary, snippets and settings** are saved only on your Mac, in `~/Library/Application Support/Voxa`.
 - The microphone is used **only while you hold the shortcut** (or during hands-free mode).
 
@@ -138,7 +139,7 @@ In System Settings, select Voxa in that list, click the **−** button to remove
 Voxa couldn't type into that app, usually because Accessibility isn't allowed or the app blocks typing from other apps. Your dictation is still saved: open **Home** and click the copy icon next to it.
 
 **Some words come out wrong.**
-Add them to the **Dictionary**, with the correct spelling.
+Add them to the **Dictionary**, with the correct spelling. Voxa then fixes close misspellings of that word (for example "Sales Force" becomes "Salesforce"). If a word is still heard as something else, add what you see to the entry's "sounds like" field.
 
 **macOS says Voxa can't be opened.**
 See step 5 of [Install Voxa](#install-voxa).
@@ -191,17 +192,26 @@ It uses only built-in macOS tools (`ditto`, `codesign`, `hdiutil`), not electron
 ```text
 electron/      Main process: shortcuts, recording, paste, settings (main.cjs),
                speech helper bridge (whisper.cjs), text cleanup (format.cjs, lexicon.cjs)
-renderer/      The Voxa window (hub.*) and the floating widget (overlay.*)
+renderer/      The Voxa window (hub.*), the floating widget (overlay.*) and
+               microphone capture (capture.js, pcm-worklet.js)
 native/        Swift helpers: KeyMonitor.swift (detects the held key),
                Transcribe.swift (Apple on-device speech recognition)
+eval/          Accuracy tests: reference sentences, scoring, capture tests
 scripts/       Build helpers, icon generator, signing certificate, packager
 build/         App icon
 docs/images/   Screenshots for this README
 ```
 
+### Testing accuracy
+
+See [eval/README.md](eval/README.md). In short: `npm test` checks the text cleanup rules, `npm run eval:corpus && npm run eval` measures word error rate for each speech engine on the same recordings.
+
 ### Debugging
 
-When running from source, each dictation is logged step by step to `~/Library/Application Support/Voxa/voxa-trace.log`. For an installed copy, run `open -a /Applications/Voxa.app --env VOXA_TRACE=1`.
+- `~/Library/Application Support/Voxa/voxa-diagnostics.log`: one JSON line per dictation (engine, fallback reason, audio length, pre-roll, levels, timings, outcome). No text or audio.
+- `voxa-trace.log` in the same folder: step-by-step events. Written when running from source; for an installed copy, run `open -a /Applications/Voxa.app --env VOXA_TRACE=1`.
+- To keep recordings for debugging, start Voxa with `open -a /Applications/Voxa.app --env VOXA_KEEP_AUDIO=1`. The last 20 takes are then saved to `debug-audio/` in the same folder. This is off unless you start Voxa that way; delete the folder when you are done.
+- `VOXA_ENGINE=legacy|dictation|speech` forces a speech engine for the helper (default `auto`).
 
 ## License
 

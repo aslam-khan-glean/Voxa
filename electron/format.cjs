@@ -9,30 +9,35 @@ function mostlyEnglish(text) {
   return latin.length / letters.length >= 0.85;
 }
 
+// Only phrases nobody says in ordinary prose are treated as punctuation commands anywhere.
+// Single words like "period", "comma" or "quote" are real words ("the trial period", "get a
+// quote"), so they become punctuation only when they are the very last thing dictated.
 function applySpokenPunctuation(text) {
   return text
-    .replace(/\bnew paragraph\b/gi, "\n\n")
-    .replace(/\b(new line|next line)\b/gi, "\n")
+    .replace(/\bnew paragraph\b[,.]?/gi, "\n\n")
+    .replace(/\bnew line\b[,.]?/gi, "\n")
     .replace(/\bquestion mark\b/gi, "?")
     .replace(/\bexclamation (mark|point)\b/gi, "!")
-    .replace(/\b(full stop|period)\b/gi, ".")
-    .replace(/\bcomma\b/gi, ",")
-    .replace(/\bcolon\b/gi, ":")
+    .replace(/\bfull stop\b/gi, ".")
     .replace(/\bsemi[- ]?colon\b/gi, ";")
-    .replace(/\b(hyphen|dash)\b/gi, " — ")
-    .replace(/\b(open quote|quote)\b/gi, '"')
-    .replace(/\b(close quote|end quote|unquote)\b/gi, '"')
-    .replace(/\s+([,.!?;:])/g, "$1")
-    .replace(/([,.!?;:])(?=\S)/g, "$1 ");
+    .replace(/\b(open quote)\b\s*/gi, '"')
+    .replace(/\s*\b(close quote|end quote|unquote)\b/gi, '"')
+    .replace(/\s*\b(period|comma)[.,!?]?\s*$/i, (match, word) => (word.toLowerCase() === "comma" ? "," : "."))
+    .replace(/([,.!?;:])[.,]+(?=\s|$)/g, "$1")
+    .replace(/[ \t]+([,.!?;:])/g, "$1")
+    // No space inside abbreviations such as "p.m." or "e.g." (a dot after a single letter).
+    .replace(/(?<!(?:^|[^A-Za-z])[A-Za-z])([,.!?;])(?=[A-Za-z])/g, "$1 ");
 }
 
 function stripFillers(text, level) {
   if (level === "none") return text;
-  let next = text.replace(/\b(um+|uh+|er+|ah+|hmm+|huh)\b[,.]?/gi, "");
+  let next = text.replace(/(^|[\s,])(um+|uh+|uhm+|erm+|hmm+)\b[,.]?(?=\s|$)/gi, "$1");
   if (level === "medium") {
-    next = next.replace(/\b(you know|i mean|kind of|sort of)\b[,.]?/gi, "");
+    // "you know" / "I mean" are only fillers when set off as an aside ("so, you know, it…");
+    // "I mean it" and "kind of plan" carry meaning and are kept.
+    next = next.replace(/(^|[.!?]\s+|,\s*)(you know|i mean),\s*/gi, "$1");
   }
-  return next;
+  return next.replace(/\s+([,.!?])/g, "$1").replace(/(^|[.!?]\s+),\s*/g, "$1");
 }
 
 function fixSpeechSlips(text, style) {
@@ -67,7 +72,6 @@ function fixSpeechSlips(text, style) {
     [/\b(theyve)\b/gi, "they've"],
     [/\b(ive)\b/gi, "I've"],
     [/\b(im)\b/gi, "I'm"],
-    [/\b(lets)\b/gi, "let's"],
     [/\b(gonna)\b/gi, casual ? "gonna" : "going to"],
     [/\b(wanna)\b/gi, casual ? "wanna" : "want to"],
     [/\b(gotta)\b/gi, casual ? "gotta" : "have to"],
@@ -84,43 +88,39 @@ function fixSpeechSlips(text, style) {
   }
   next = next.replace(/\bi\b/g, "I");
   next = next.replace(/\bI m\b/g, "I'm");
-  next = next.replace(/\b([A-Za-z]{4,})\s+\1\b/gi, "$1, $1");
   return next;
 }
 
-function addCommas(text) {
-  return text
-    .replace(/\b(\S+\s+\S+\s+\S+\s+\S+)\s+\b(but|so|yet)\b/gi, "$1, $2")
-    .replace(/\b(yes|no|okay|ok|well|however|actually)\b\s+(?=[A-Za-z])/gi, (match) => `${match.trim()}, `)
-    .replace(/,\s*,/g, ",");
-}
-
+// The recognizer already decides sentence punctuation from the audio; it is only filled in
+// here when a sentence has none, and a recognizer's "." is never turned into "?".
 function punctuateSentences(text, style) {
   const end = style === "excited" ? "!" : ".";
-  const chunks = text
-    .split(/\n{2,}/)
-    .map((para) => para.trim())
-    .filter(Boolean)
+  return text
+    .split(/(\n+)/)
+    .map((para) => (para.startsWith("\n") ? (para.length > 1 ? "\n\n" : "\n") : para.trim()))
     .map((para) =>
-      para
-        .split(/(?<=[.!?])\s+/)
+      para.startsWith("\n")
+        ? para
+        : para
+        .split(/(?<!(?:^|\s)(?:[A-Za-z]\.)+|\b(?:Mr|Mrs|Ms|Dr|vs|etc|St|Jr|Sr)\.)(?<=[.!?])\s+/)
         .map((sentence) => sentence.trim())
         .filter(Boolean)
         .map((sentence) => {
           let next = sentence.replace(/\s+/g, " ").trim();
           if (!next) return "";
-          const question =
-            /^(who|what|when|where|why|how|is|are|am|do|does|did|can|could|would|will|should|may|might|isn't|aren't|don't|doesn't|didn't|can you|could you|would you)\b/i.test(
-              next
-            ) || /\b((why|how|what|where|when) (is|are|do|does|did|can|would|should)|can you|could you)\b/i.test(next);
-          if (question) next = next.replace(/[.!]+$/, "") + "?";
-          else if (!/[.!?]$/.test(next)) next += end;
+          if (!/[.!?,;:]["”]?$/.test(next)) {
+            const question =
+              /^(who|what|when|where|why|how|is|are|do|does|did|can|could|would|should|isn't|aren't|don't|doesn't|didn't|won't|can't)\s+(?!if\b|that\b)\S/i.test(next) ||
+              /^(hey|so|and|ok|okay)\b[, ]+(can|could|would|will|do|did|is|are) (you|we|i|they|it)\b/i.test(next);
+            next += question ? "?" : end;
+          }
           if (style === "very-casual") return next.charAt(0).toLowerCase() + next.slice(1);
           return next.charAt(0).toUpperCase() + next.slice(1);
         })
         .join(" ")
-    );
-  return chunks.join("\n\n");
+    )
+    .join("")
+    .replace(/^\n+|\n+$/g, "");
 }
 
 function expandSnippets(text, snippets) {
@@ -128,15 +128,6 @@ function expandSnippets(text, snippets) {
   for (const snippet of snippets || []) {
     if (!snippet.trigger || snippet.enabled === false) continue;
     next = next.replace(new RegExp(`\\b${escapeRegExp(snippet.trigger)}\\b`, "gi"), snippet.expansion || "");
-  }
-  return next;
-}
-
-function applyDictionary(text, dictionary) {
-  let next = text;
-  for (const item of dictionary || []) {
-    if (!item.term) continue;
-    next = next.replace(new RegExp(`\\b${escapeRegExp(item.term)}\\b`, "gi"), item.term);
   }
   return next;
 }
@@ -154,12 +145,10 @@ function formatDictation(raw, options = {}) {
   }
   text = applySpokenPunctuation(text);
   text = stripFillers(text, level);
-  text = text.replace(/\s+/g, " ").trim();
+  text = text.replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
   text = applyLexicon(text, options.dictionary);
   text = expandSnippets(text, options.snippets);
-  text = applyDictionary(text, options.dictionary);
   text = fixSpeechSlips(text, style);
-  text = addCommas(text);
   text = punctuateSentences(text, style);
   return text.replace(/[ \t]+\n/g, "\n").trim();
 }

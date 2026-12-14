@@ -7,6 +7,10 @@ native/*.app
 native/voxa-transcribe
 build/icon.iconset/
 
+# Generated evaluation audio and results (recreated by `npm run eval:corpus` and `npm run eval`)
+eval/audio/
+eval/results/
+
 # macOS and logs
 .DS_Store
 *.log

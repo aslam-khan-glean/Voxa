@@ -97,6 +97,7 @@ let transcribing = false;
 let lastFrontApp = "";
 let dictationTarget = "";
 let cancelledTurns = new Set();
+const handledTurns = new Set();
 let hideTimer = null;
 let lastPreview = "";
 let overlayHover = false;
@@ -147,6 +148,42 @@ function trace(...parts) {
     fs.appendFileSync(TRACE_FILE, line);
   } catch {
     /* tracing is best effort */
+  }
+}
+
+// One JSON line per dictation with timings, audio levels and engine details. It never holds
+// transcript text or audio, so it is always on; the file is capped at ~1 MB.
+const DIAG_FILE = path.join(os.homedir(), "Library", "Application Support", "Voxa", "voxa-diagnostics.log");
+const DIAG_MAX_BYTES = 1024 * 1024;
+
+function logDictation(entry) {
+  try {
+    if (fs.existsSync(DIAG_FILE) && fs.statSync(DIAG_FILE).size > DIAG_MAX_BYTES) {
+      fs.renameSync(DIAG_FILE, `${DIAG_FILE}.1`);
+    }
+    fs.appendFileSync(DIAG_FILE, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 });
+  } catch {
+    /* diagnostics are best effort */
+  }
+}
+
+// Recordings are never written to disk unless a developer starts Voxa with
+// VOXA_KEEP_AUDIO=1; then the last 20 takes are kept in debug-audio/ for inspection.
+const KEEP_AUDIO = process.env.VOXA_KEEP_AUDIO === "1";
+const DEBUG_AUDIO_DIR = path.join(os.homedir(), "Library", "Application Support", "Voxa", "debug-audio");
+const DEBUG_AUDIO_KEEP = 20;
+
+function keepDebugAudio(buffer, turnId) {
+  if (!KEEP_AUDIO) return;
+  try {
+    fs.mkdirSync(DEBUG_AUDIO_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(DEBUG_AUDIO_DIR, `take-${turnId}.wav`), buffer, { mode: 0o600 });
+    const takes = fs.readdirSync(DEBUG_AUDIO_DIR).filter((f) => f.endsWith(".wav")).sort();
+    for (const old of takes.slice(0, Math.max(0, takes.length - DEBUG_AUDIO_KEEP))) {
+      fs.unlinkSync(path.join(DEBUG_AUDIO_DIR, old));
+    }
+  } catch {
+    /* debug capture is best effort */
   }
 }
 
@@ -877,6 +914,20 @@ async function transcribeAudio(buffer) {
   return whisper.transcribeWav(buffer, contextTerms(store.get("dictionary") || []));
 }
 
+// The take stays in memory for one automatic retry (helper crash or timeout) and is then
+// dropped; it is never written anywhere except the helper's private temp file.
+async function transcribeWithRetry(buffer) {
+  try {
+    const result = await transcribeAudio(buffer);
+    return { ...result, attempts: 1 };
+  } catch (error) {
+    if (isEmptySpeech(error.message) || /speech recognition|dictation|siri|helper is missing/i.test(error.message)) throw error;
+    trace("transcribe-retry", { error: error.message });
+    const result = await transcribeAudio(buffer);
+    return { ...result, attempts: 2 };
+  }
+}
+
 async function polishText(raw) {
   return localCleanup(raw);
 }
@@ -938,7 +989,7 @@ function insertFailureMessage(result) {
 
 async function finishWithTranscript(raw, meta = {}) {
   const turnId = meta.turnId || activeTurn;
-  if (turnId && cancelledTurns.has(Number(turnId))) return;
+  if (turnId && cancelledTurns.has(Number(turnId))) return "cancelled";
   const stale = Boolean(meta.turnId && Number(meta.turnId) !== Number(activeTurn));
   lastDurationMs = meta.durationMs || lastDurationMs || 0;
   if (!stale) {
@@ -951,7 +1002,7 @@ async function finishWithTranscript(raw, meta = {}) {
   const spoken = String(raw || "").trim();
   if (!spoken) {
     if (!stale) silentDismiss(turnId);
-    return;
+    return "empty";
   }
   let cleaned = spoken;
   let formatError = "";
@@ -961,7 +1012,7 @@ async function finishWithTranscript(raw, meta = {}) {
     formatError = error.message || String(error);
     cleaned = error.raw || spoken;
   }
-  if (turnId && cancelledTurns.has(Number(turnId))) return;
+  if (turnId && cancelledTurns.has(Number(turnId))) return "cancelled";
   remember({
     text: cleaned,
     raw: spoken,
@@ -971,19 +1022,20 @@ async function finishWithTranscript(raw, meta = {}) {
     durationMs: lastDurationMs,
     turnId,
   });
-  if (stale) return;
+  if (stale) return "stale";
   const inserted = await pasteText(cleaned, dictationTarget || lastFrontApp);
   trace("insert", { turnId, ok: inserted.ok, reason: inserted.reason || "", usedClipboard: Boolean(inserted.usedClipboard) });
-  if (turnId && cancelledTurns.has(Number(turnId))) return;
-  if (meta.turnId && Number(meta.turnId) !== Number(activeTurn)) return;
+  if (turnId && cancelledTurns.has(Number(turnId))) return "cancelled";
+  if (meta.turnId && Number(meta.turnId) !== Number(activeTurn)) return "stale";
   if (!inserted.ok) {
     showError(insertFailureMessage(inserted), turnId);
-    return;
+    return `not-inserted:${inserted.reason || "unknown"}`;
   }
   transcribing = false;
   updateTray();
   sendState({ state: "done", label: inserted.usedClipboard ? "Copied" : "Inserted", preview: cleaned, turnId });
   hideOverlaySoon(insertedDismissMs());
+  return inserted.usedClipboard ? "copied" : "inserted";
 }
 
 function serviceOn() {
@@ -1533,6 +1585,26 @@ function bindIpc() {
     const turnId = payload && payload.turnId;
     trace("audio", { turnId, activeTurn, bytes: (payload.base64 || "").length, ms: payload.durationMs, cancelled: cancelledTurns.has(Number(turnId)) });
     if (turnId && cancelledTurns.has(Number(turnId))) return false;
+    // Each take is transcribed and inserted at most once, even if it is delivered twice.
+    if (turnId && handledTurns.has(Number(turnId))) return false;
+    if (turnId) {
+      handledTurns.add(Number(turnId));
+      if (handledTurns.size > 40) handledTurns.delete(handledTurns.values().next().value);
+    }
+    const started = Date.now();
+    const capture = payload.capture || {};
+    const diag = {
+      turnId,
+      heldMs: Number(payload.durationMs || 0),
+      audioMs: capture.totalMs,
+      preRollMs: capture.preRollMs,
+      tailMs: capture.tailMs,
+      inputRate: capture.inputRate,
+      peakDb: capture.peakDb,
+      rmsDb: capture.rmsDb,
+      clippedSamples: capture.clippedSamples,
+      dictionaryTerms: (store.get("dictionary") || []).length,
+    };
     recording = false;
     transcribing = true;
     lastDurationMs = Number(payload.durationMs || 0);
@@ -1544,11 +1616,30 @@ function bindIpc() {
       const buffer = payload.base64
         ? Buffer.from(payload.base64, "base64")
         : Buffer.from(payload.bytes || []);
-      const raw = await transcribeAudio(buffer);
-      trace("transcribed", { turnId, activeTurn, raw });
-      await finishWithTranscript(raw, { turnId: turnId || activeTurn, durationMs: lastDurationMs });
+      keepDebugAudio(buffer, turnId || activeTurn);
+      const { text: raw, diag: engineDiag, attempts } = await transcribeWithRetry(buffer);
+      const transcribedAt = Date.now();
+      trace("transcribed", { turnId, activeTurn, words: raw.split(/\s+/).filter(Boolean).length });
+      const outcome = await finishWithTranscript(raw, { turnId: turnId || activeTurn, durationMs: lastDurationMs });
+      logDictation({
+        ...diag,
+        ...engineDiag,
+        attempts,
+        words: raw.split(/\s+/).filter(Boolean).length,
+        transcribeMs: transcribedAt - started,
+        totalMs: Date.now() - started,
+        outcome: outcome || "done",
+      });
     } catch (error) {
       trace("transcribe-error", { turnId, activeTurn, error: error.message });
+      logDictation({
+        ...diag,
+        ...(error.diag || {}),
+        totalMs: Date.now() - started,
+        outcome: isEmptySpeech(error.message) ? "no-speech" : "error",
+        error: String(error.message || error).slice(0, 160),
+        timedOut: Boolean(error.timedOut),
+      });
       if (turnId && cancelledTurns.has(Number(turnId))) return false;
       if (turnId && Number(turnId) !== Number(activeTurn)) return false;
       if (isEmptySpeech(error.message)) {

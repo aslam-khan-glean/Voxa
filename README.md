@@ -49,11 +49,14 @@ Voxa understands **English** only.
 2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
 3. **Drag the Voxa icon onto the Applications folder.**
 4. Open your **Applications** folder (Finder → Go → Applications).
-5. **The first time only:** right-click (or Control-click) **Voxa** and choose **Open**, then click **Open** again in the box that appears.
+5. **Double-click Voxa.** The first time, macOS says **"Voxa.app" Not Opened** ("Apple could not verify…"). Click **Done**. Don't click **Move to Bin**.
+6. **Allow it once:** open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message about Voxa. Enter your Mac password, then click **Open Anyway** again in the box that appears.
 
-   macOS asks this because Voxa isn't from the App Store and isn't signed with an Apple developer certificate yet. You only need to do this once. After that, open Voxa normally, from Launchpad or Spotlight (⌘ Space, type "Voxa").
+   macOS blocks Voxa the first time because it isn't from the App Store and isn't signed with an Apple developer certificate yet, so Apple can't check it. You only need to do this once. After that, open Voxa normally, from Launchpad or Spotlight (⌘ Space, type "Voxa"), and automatic updates keep working.
 
-   If macOS says Voxa "can't be opened" and the dialog offers no **Open** button, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the Voxa message.
+   On macOS 14 Sonoma or earlier you can instead right-click (or Control-click) **Voxa** in Applications, choose **Open**, then click **Open** again.
+
+   On a work Mac managed by your IT team, the **Open Anyway** button may be missing. Then ask IT to allow Voxa.
 
 > **Tip:** Always run Voxa from the Applications folder. If you open it straight from the download window, macOS may forget its permissions later.
 

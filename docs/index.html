@@ -832,70 +832,75 @@
         color: var(--ink);
       }
 
-      .terminal {
-        margin-top: 40px;
+      .options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 32px;
+      }
+
+      .option {
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
         border: 1px solid var(--border);
         border-radius: 12px;
         background: var(--surface);
-        overflow: hidden;
       }
 
-      .terminal-head {
+      .option-head {
         display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 18px 22px;
-        border-bottom: 1px solid var(--border);
+        align-items: center;
+        gap: 12px;
       }
 
-      .terminal-head h3 {
+      .option-icon {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--subtle);
+        color: var(--ink);
+      }
+
+      .option-kicker {
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .option h3 {
         font-size: 15px;
         font-weight: 600;
       }
 
-      .terminal-head p {
-        margin-top: 4px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .terminal-head strong {
-        color: var(--ink);
-        font-weight: 600;
-      }
-
-      .tag {
-        flex: 0 0 auto;
-        padding: 3px 9px;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        color: var(--muted);
-        font-size: 12px;
-      }
-
-      .terminal-body {
-        padding: 18px 22px 20px;
-      }
-
-      ol.mini {
-        display: grid;
-        gap: 6px;
-        padding-left: 20px;
+      .option-copy {
+        margin-top: 12px;
         color: var(--ink-2);
         font-size: 14px;
       }
 
-      ol.mini strong {
+      .option-copy strong {
         color: var(--ink);
         font-weight: 600;
       }
 
+      .option .code {
+        margin-top: auto;
+      }
+
+      .option-copy + .code {
+        margin-top: 12px;
+      }
+
       .code {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 12px;
-        margin-top: 12px;
         padding: 10px 10px 10px 14px;
         border: 1px solid var(--border);
         border-radius: 9px;
@@ -905,10 +910,15 @@
       .code code {
         flex: 1;
         min-width: 0;
-        overflow-x: auto;
-        white-space: nowrap;
-        font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+        padding-top: 3px;
+        font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
         color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+
+      .code.prompt code {
+        font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+        color: var(--ink-2);
       }
 
       .copy {
@@ -917,27 +927,46 @@
         font-size: 12.5px;
       }
 
-      .fine {
-        margin-top: 12px;
+      .reqs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin-top: 16px;
+        list-style: none;
         color: var(--muted);
         font-size: 13px;
       }
 
-      .fine code,
-      .guide-steps code {
+      .reqs li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .reqs .ico {
+        width: 14px;
+        height: 14px;
+        color: var(--ok);
+      }
+
+      .note code {
         font: 12.5px ui-monospace, "SF Mono", Menlo, monospace;
-        color: var(--ink-2);
       }
 
-      .guide-alt {
-        margin-top: 8px;
-        color: var(--muted);
-        font-size: 13px;
+      .guide-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 4px 24px 22px;
       }
 
-      /* Install guide shown after a download starts */
+      .guide-body .options {
+        margin-top: 18px;
+      }
+
+      /* Install pop-up opened by the Download buttons */
       .guide {
-        width: min(640px, 100% - 32px);
+        width: min(820px, 100% - 32px);
         max-height: min(760px, 100% - 32px);
         margin: auto;
         padding: 0;
@@ -983,9 +1012,9 @@
         flex: 0 0 auto;
         width: 34px;
         height: 34px;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--ok) 14%, transparent);
-        color: var(--ok);
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--subtle);
       }
 
       .guide-head h2 {
@@ -1022,146 +1051,6 @@
       .guide-close:focus-visible {
         outline: none;
         box-shadow: 0 0 0 3px var(--focus);
-      }
-
-      .guide-steps {
-        display: grid;
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        gap: 16px;
-        padding: 18px 24px 20px;
-        list-style: none;
-        counter-reset: guide;
-      }
-
-      .guide-steps > li {
-        display: grid;
-        grid-template-columns: 26px 1fr;
-        gap: 14px;
-      }
-
-      .guide-steps > li::before {
-        counter-increment: guide;
-        content: counter(guide);
-        display: grid;
-        place-items: center;
-        width: 26px;
-        height: 26px;
-        border: 1px solid var(--border);
-        border-radius: 50%;
-        background: var(--subtle);
-        font-size: 12.5px;
-        font-weight: 600;
-      }
-
-      .guide-steps h3 {
-        font-size: 14.5px;
-        font-weight: 600;
-        line-height: 26px;
-      }
-
-      .guide-steps p {
-        color: var(--ink-2);
-        font-size: 14px;
-      }
-
-      .guide-steps strong {
-        color: var(--ink);
-        font-weight: 600;
-      }
-
-      /* Small pictures of what macOS shows */
-      .mac-alert {
-        display: grid;
-        grid-template-columns: 34px 1fr;
-        gap: 12px;
-        max-width: 360px;
-        margin-top: 10px;
-        padding: 14px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--subtle);
-        font-size: 12.5px;
-      }
-
-      .mac-alert .warn {
-        display: grid;
-        place-items: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        color: #c98a00;
-        font-weight: 700;
-      }
-
-      .mac-alert b {
-        display: block;
-        font-weight: 600;
-      }
-
-      .mac-alert span {
-        color: var(--muted);
-      }
-
-      .mac-buttons {
-        display: flex;
-        gap: 8px;
-        margin-top: 10px;
-      }
-
-      .mac-buttons i {
-        flex: 1;
-        padding: 4px 0;
-        border-radius: 6px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        color: var(--muted);
-        font-style: normal;
-        text-align: center;
-      }
-
-      .mac-buttons i.pick {
-        border-color: var(--ink);
-        color: var(--ink);
-        font-weight: 600;
-        box-shadow: 0 0 0 3px var(--focus);
-      }
-
-      .mac-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        max-width: 420px;
-        margin-top: 10px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: var(--subtle);
-        font-size: 12.5px;
-        color: var(--ink-2);
-      }
-
-      .mac-row i {
-        flex: 0 0 auto;
-        padding: 3px 10px;
-        border: 1px solid var(--ink);
-        border-radius: 6px;
-        background: var(--surface);
-        color: var(--ink);
-        font-style: normal;
-        font-weight: 600;
-        box-shadow: 0 0 0 3px var(--focus);
-      }
-
-      .guide-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 10px;
       }
 
       .guide-foot {
@@ -1201,6 +1090,12 @@
         }
       }
 
+      @media (max-width: 760px) {
+        .options {
+          grid-template-columns: 1fr;
+        }
+      }
+
       @media (max-width: 600px) {
         .grid,
         .steps,
@@ -1231,6 +1126,7 @@
       <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.1" /><path d="M8 1.75v1.6M8 12.65v1.6M14.25 8h-1.6M3.35 8h-1.6M12.42 3.58l-1.13 1.13M4.71 11.29l-1.13 1.13M12.42 12.42l-1.13-1.13M4.71 4.71 3.58 3.58" /></symbol>
       <symbol id="i-mic" viewBox="0 0 16 16"><rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" /><path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2" /></symbol>
       <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.75v7M5 6.75l3 3 3-3M3 12.75h10" /></symbol>
+      <symbol id="i-terminal" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.75" /><path d="m4.5 6.25 2 1.75-2 1.75M8 10h3.5" /></symbol>
       <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.4l2.9 2.9 6.1-6.3" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.25" y="7" width="9.5" height="6.75" rx="1.5" /><path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" /></symbol>
       <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75" /><path d="M8 4.75V8l2.25 1.5" /></symbol>
@@ -1252,7 +1148,7 @@
           <a href="#privacy">Privacy</a>
           <a href="https://github.com/aslam-khan-glean/Voxa">GitHub</a>
         </nav>
-        <a class="btn btn-primary" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
+        <a class="btn btn-primary" href="#install" data-download>
           <svg class="ico"><use href="#i-download" /></svg>Download
         </a>
       </div>
@@ -1268,13 +1164,13 @@
               Hold <kbd>⌥</kbd>, say what you want to write, and let go. Voxa types it into whatever app you're using: Slack, Gmail, Google Docs, Notes or your code editor.
             </p>
             <div class="cta">
-              <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
+              <a class="btn btn-primary btn-lg" href="#install" data-download>
                 <svg class="ico"><use href="#i-download" /></svg>Download for Mac
               </a>
               <a class="btn btn-lg" href="#install">Installation guide</a>
             </div>
             <p class="meta">
-              <span id="version">Latest version</span><span>Apple Silicon</span><span>macOS 13 or later</span><span>About 130 MB</span>
+              <span id="version">Latest version</span><span>Apple Silicon</span><span>macOS 13 or later</span><span>Free</span>
             </p>
           </div>
 
@@ -1385,19 +1281,47 @@
       <section id="install">
         <div class="wrap">
           <p class="section-label">Install</p>
-          <h2 class="title">Up and running in two minutes.</h2>
+          <h2 class="title">Install Voxa with one command.</h2>
+          <p class="intro">Voxa is built on your Mac in about a minute, so it works on company-managed Macs and needs no extra security steps. It opens when it's done.</p>
+          <div class="options">
+            <div class="option">
+              <div class="option-head">
+                <span class="option-icon"><svg class="ico"><use href="#i-terminal" /></svg></span>
+                <div><p class="option-kicker">Option 1</p><h3>Run it in Terminal</h3></div>
+              </div>
+              <p class="option-copy">Open <strong>Terminal</strong> (⌘ Space, type "Terminal"), paste this command and press Return.</p>
+              <div class="code">
+                <code>git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh</code>
+                <button class="btn copy" type="button" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="option">
+              <div class="option-head">
+                <span class="option-icon"><svg class="ico"><use href="#i-wand" /></svg></span>
+                <div><p class="option-kicker">Option 2</p><h3>Ask Glean Tau</h3></div>
+              </div>
+              <p class="option-copy">Paste this message into <strong>Glean Tau</strong>. It runs the install for you and helps if anything is missing.</p>
+              <div class="code prompt">
+                <code>Install Voxa on my Mac. In Terminal, run: git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh (if the ~/Voxa folder already exists, run ~/Voxa/scripts/install.sh instead). If it says Node.js or the Command Line Tools are missing, help me install them, then run it again.</code>
+                <button class="btn copy" type="button" data-copy>Copy</button>
+              </div>
+            </div>
+          </div>
+          <ul class="reqs">
+            <li><svg class="ico"><use href="#i-check" /></svg>Mac with Apple Silicon (M1 or newer), macOS 13 or later</li>
+            <li><svg class="ico"><use href="#i-check" /></svg><a href="https://nodejs.org">Node.js</a> LTS installed</li>
+            <li><svg class="ico"><use href="#i-check" /></svg>Apple's Command Line Tools (macOS offers to install them; click Install, then run the command again)</li>
+          </ul>
           <div class="split">
             <div>
               <ol class="install">
-                <li><span><strong>Download Voxa</strong> using the button on this page. You'll get a file called <code>Voxa.dmg</code>.</span></li>
-                <li><span><strong>Open the file</strong> and drag the Voxa icon onto the Applications folder.</span></li>
-                <li><span><strong>Open Voxa from Applications.</strong> macOS will say "Voxa.app Not Opened". Click <strong>Done</strong>, not Move to Bin.</span></li>
-                <li><span><strong>Allow it once:</strong> open System Settings → Privacy &amp; Security, scroll down to Security and click <strong>Open Anyway</strong> next to the Voxa message. Enter your Mac password, then click <strong>Open Anyway</strong> again.</span></li>
-                <li><span><strong>Allow the four permissions</strong> on the Set up Voxa screen, then try your first dictation.</span></li>
+                <li><span><strong>Run the install</strong> with Terminal or Glean Tau, using one of the options above.</span></li>
+                <li><span><strong>Allow the four permissions</strong> on the Set up Voxa screen that opens.</span></li>
+                <li><span><strong>Try it:</strong> click into any text box, hold <kbd>⌥</kbd>, speak and let go.</span></li>
               </ol>
               <p class="note">
-                <strong>Why the extra step?</strong> Voxa isn't from the App Store and isn't signed by Apple yet, so macOS can't check it and blocks it the first time. You only allow it
-                once; after that it opens normally and updates keep working. On macOS 14 or earlier you can instead right-click Voxa in Applications and choose <strong>Open</strong>.
+                <strong>Updates are automatic.</strong> Voxa fetches new versions into the <code>~/Voxa</code> folder and rebuilds itself, never while you're dictating. Keep that
+                folder. To update by hand, run <code>~/Voxa/scripts/install.sh</code>.
               </p>
             </div>
             <div class="panel">
@@ -1408,30 +1332,6 @@
                 <div class="row"><dt>Accessibility</dt><dd>To type the text into the app you're using.</dd></div>
                 <div class="row"><dt>Input Monitoring</dt><dd>To notice when you hold <kbd>⌥</kbd> while you're in other apps.</dd></div>
               </dl>
-            </div>
-          </div>
-          <div class="terminal" id="terminal">
-            <div class="terminal-head">
-              <div>
-                <h3>Install with Terminal</h3>
-                <p>For company-managed Macs where <strong>Open Anyway</strong> does nothing. Voxa is built on your Mac, so macOS doesn't block it.</p>
-              </div>
-              <span class="tag">Company Macs</span>
-            </div>
-            <div class="terminal-body">
-              <ol class="mini">
-                <li>Install <a href="https://nodejs.org">Node.js</a> (the LTS version), if you don't have it.</li>
-                <li>Open <strong>Terminal</strong> (⌘ Space, type "Terminal"), paste this command and press Return:</li>
-              </ol>
-              <div class="code">
-                <code id="installCmd">git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh</code>
-                <button class="btn copy" type="button" data-copy="installCmd">Copy</button>
-              </div>
-              <p class="fine">
-                It takes a few minutes the first time. If macOS asks to install the Command Line Tools, click <strong>Install</strong>, wait for it to finish, then run the
-                command again. Voxa opens when it's done and updates itself from the <code>~/Voxa</code> folder, so keep that folder. To update by hand, run
-                <code>~/Voxa/scripts/install.sh</code>.
-              </p>
             </div>
           </div>
           <div class="shot">
@@ -1470,7 +1370,7 @@
           <h2 class="title">Start talking instead of typing.</h2>
           <p class="intro">Free for Apple Silicon Macs running macOS 13 or later. English only.</p>
           <div class="cta">
-            <a class="btn btn-primary btn-lg" href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg" data-download>
+            <a class="btn btn-primary btn-lg" href="#install" data-download>
               <svg class="ico"><use href="#i-download" /></svg>Download for Mac
             </a>
             <a class="btn btn-lg" href="https://github.com/aslam-khan-glean/Voxa">
@@ -1494,81 +1394,77 @@
 
     <dialog class="guide" id="guide" aria-labelledby="guideTitle">
       <div class="guide-head">
-        <span class="guide-badge"><svg class="ico"><use href="#i-check" /></svg></span>
+        <span class="guide-badge"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
         <div>
-          <h2 id="guideTitle">Your download has started</h2>
-          <p>Voxa.dmg, about 130 MB. Here's how to install it. You only do this once.</p>
+          <h2 id="guideTitle">Install Voxa on your Mac</h2>
+          <p>Voxa is built on your Mac in about a minute, so it works on company-managed Macs. Choose one option.</p>
         </div>
         <button class="guide-close" type="button" data-close aria-label="Close">
           <svg class="ico" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
       </div>
-      <ol class="guide-steps">
-        <li>
-          <div>
-            <h3>Move Voxa to Applications</h3>
-            <p>Open <strong>Voxa.dmg</strong> from your Downloads and drag the Voxa icon onto the <strong>Applications</strong> folder.</p>
-          </div>
-        </li>
-        <li>
-          <div>
-            <h3>Open Voxa, then click Done</h3>
-            <p>Double-click Voxa in Applications. macOS blocks it the first time because Voxa isn't from the App Store. Click <strong>Done</strong>, not Move to Bin.</p>
-            <div class="mac-alert" aria-hidden="true">
-              <span class="warn">!</span>
-              <div>
-                <b>"Voxa.app" Not Opened</b>
-                <span>Apple could not verify "Voxa.app" is free of malware that may harm your Mac or compromise your privacy.</span>
-                <div class="mac-buttons"><i class="pick">Done</i><i>Move to Bin</i></div>
+      <div class="guide-body">
+          <div class="options">
+            <div class="option">
+              <div class="option-head">
+                <span class="option-icon"><svg class="ico"><use href="#i-terminal" /></svg></span>
+                <div><p class="option-kicker">Option 1</p><h3>Run it in Terminal</h3></div>
+              </div>
+              <p class="option-copy">Open <strong>Terminal</strong> (⌘ Space, type "Terminal"), paste this command and press Return.</p>
+              <div class="code">
+                <code>git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh</code>
+                <button class="btn copy" type="button" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="option">
+              <div class="option-head">
+                <span class="option-icon"><svg class="ico"><use href="#i-wand" /></svg></span>
+                <div><p class="option-kicker">Option 2</p><h3>Ask Glean Tau</h3></div>
+              </div>
+              <p class="option-copy">Paste this message into <strong>Glean Tau</strong>. It runs the install for you and helps if anything is missing.</p>
+              <div class="code prompt">
+                <code>Install Voxa on my Mac. In Terminal, run: git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh (if the ~/Voxa folder already exists, run ~/Voxa/scripts/install.sh instead). If it says Node.js or the Command Line Tools are missing, help me install them, then run it again.</code>
+                <button class="btn copy" type="button" data-copy>Copy</button>
               </div>
             </div>
           </div>
-        </li>
-        <li>
-          <div>
-            <h3>Click Open Anyway in System Settings</h3>
-            <p>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to <strong>Security</strong> and click <strong>Open Anyway</strong> next to the Voxa message.</p>
-            <div class="mac-row" aria-hidden="true"><span>"Voxa.app" was blocked to protect your Mac.</span><i>Open Anyway</i></div>
-            <a class="btn guide-link" href="x-apple.systempreferences:com.apple.preference.security?General">Open Privacy &amp; Security</a>
-            <p class="guide-alt">On a company-managed Mac, Open Anyway may do nothing. Use <a href="#terminal" data-close>Install with Terminal</a> instead.</p>
-          </div>
-        </li>
-        <li>
-          <div>
-            <h3>Confirm with your password</h3>
-            <p>Enter your Mac password, then click <strong>Open Anyway</strong> once more. Voxa opens and walks you through its permissions.</p>
-          </div>
-        </li>
-      </ol>
+          <ul class="reqs">
+            <li><svg class="ico"><use href="#i-check" /></svg>Mac with Apple Silicon (M1 or newer), macOS 13 or later</li>
+            <li><svg class="ico"><use href="#i-check" /></svg><a href="https://nodejs.org">Node.js</a> LTS installed</li>
+            <li><svg class="ico"><use href="#i-check" /></svg>Apple's Command Line Tools (macOS offers to install them; click Install, then run the command again)</li>
+          </ul>
+      </div>
       <div class="guide-foot">
-        <span>Download didn't start? <a href="https://github.com/aslam-khan-glean/Voxa/releases/latest/download/Voxa.dmg">Try again</a></span>
-        <button class="btn btn-primary" type="button" data-close>Got it</button>
+        <span>When it finishes, Voxa opens and asks for four permissions.</span>
+        <button class="btn btn-primary" type="button" data-close>Done</button>
       </div>
     </dialog>
 
     <script>
       const guide = document.getElementById("guide");
       document.querySelectorAll("[data-download]").forEach((link) => {
-        link.addEventListener("click", () => {
-          if (typeof guide.showModal === "function" && !guide.open) setTimeout(() => guide.showModal(), 250);
+        link.addEventListener("click", (event) => {
+          if (typeof guide.showModal !== "function") return;
+          event.preventDefault();
+          if (!guide.open) guide.showModal();
         });
       });
       guide.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => guide.close()));
+      guide.addEventListener("click", (event) => {
+        if (event.target === guide) guide.close();
+      });
       document.querySelectorAll("[data-copy]").forEach((button) => {
         button.addEventListener("click", async () => {
-          const text = document.getElementById(button.dataset.copy).textContent.trim();
+          const code = button.closest(".code").querySelector("code");
           try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(code.textContent.trim());
             button.textContent = "Copied";
           } catch {
-            getSelection().selectAllChildren(document.getElementById(button.dataset.copy));
+            getSelection().selectAllChildren(code);
             button.textContent = "Press ⌘C";
           }
           setTimeout(() => (button.textContent = "Copy"), 1800);
         });
-      });
-      guide.addEventListener("click", (event) => {
-        if (event.target === guide) guide.close();
       });
 
       fetch("https://api.github.com/repos/aslam-khan-glean/Voxa/releases/latest", { headers: { Accept: "application/vnd.github+json" } })

@@ -45,39 +45,29 @@ Voxa understands **English** only.
 
 ## Install Voxa
 
-1. Go to the [**Voxa download page**](https://aslam-khan-glean.github.io/Voxa/) and click **Download for Mac**. You'll get a file called `Voxa.dmg`. (It's also on the [Releases page](https://github.com/aslam-khan-glean/Voxa/releases/latest).)
-2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
-3. **Drag the Voxa icon onto the Applications folder.**
-4. Open your **Applications** folder (Finder → Go → Applications).
-5. **Double-click Voxa.** The first time, macOS says **"Voxa.app" Not Opened** ("Apple could not verify…"). Click **Done**. Don't click **Move to Bin**.
-6. **Allow it once:** open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message about Voxa. Enter your Mac password, then click **Open Anyway** again in the box that appears.
+Voxa is built on your Mac in about a minute, so it works on company-managed Macs too. The [download page](https://aslam-khan-glean.github.io/Voxa/) shows the same two options with Copy buttons.
 
-   macOS blocks Voxa the first time because it isn't from the App Store and isn't signed with an Apple developer certificate yet, so Apple can't check it. You only need to do this once. After that, open Voxa normally, from Launchpad or Spotlight (⌘ Space, type "Voxa"), and automatic updates keep working.
+**Before you start:** install [Node.js](https://nodejs.org) (the LTS version), if you don't have it.
 
-   On macOS 14 Sonoma or earlier you can instead right-click (or Control-click) **Voxa** in Applications, choose **Open**, then click **Open** again.
+**Option 1: Terminal.** Open **Terminal** (⌘ Space, type "Terminal"), paste this and press Return:
 
-   On a work Mac managed by your IT team, the **Open Anyway** button may be missing. Then ask IT to allow Voxa.
+```bash
+git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh
+```
 
-> **Tip:** Always run Voxa from the Applications folder. If you open it straight from the download window, macOS may forget its permissions later.
+**Option 2: Glean Tau.** Paste this message into Glean Tau and it runs the install for you:
 
-### Install with Terminal (for company-managed Macs)
+> Install Voxa on my Mac. In Terminal, run: `git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh` (if the ~/Voxa folder already exists, run `~/Voxa/scripts/install.sh` instead). If it says Node.js or the Command Line Tools are missing, help me install them, then run it again.
 
-On a Mac managed by your company, **Open Anyway** may do nothing, because IT has turned it off. Install this way instead: Voxa is built on your Mac, so macOS doesn't treat it as a downloaded app and doesn't block it.
-
-1. Install [Node.js](https://nodejs.org) (the LTS version), if you don't have it.
-2. Open **Terminal** (⌘ Space, type "Terminal"), paste this and press Return:
-
-   ```bash
-   git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh
-   ```
-
-3. If macOS asks to install the **Command Line Tools**, click **Install**, wait for it to finish, then run the command again.
-
-The first time takes a few minutes. Voxa opens when it's done; then allow its permissions as described below.
+If macOS asks to install the **Command Line Tools**, click **Install**, wait for it to finish, then run the command again. Voxa opens when it's done; then allow its permissions as described below.
 
 This copy updates itself by fetching the newest code into the `~/Voxa` folder and rebuilding, so keep that folder. To update by hand, run `~/Voxa/scripts/install.sh`.
 
 If the install stops with "npm did not download Electron", your Mac's npm security firewall skipped a step. Ask your IT or security team how to install the `electron` npm package, then run the command again.
+
+### Or install the disk image (personal Macs)
+
+Each [release](https://github.com/aslam-khan-glean/Voxa/releases/latest) also has a `Voxa.dmg`. Because Voxa isn't signed by Apple yet, macOS blocks it the first time: open it once, click **Done**, then go to **System Settings → Privacy & Security** and click **Open Anyway**. On company-managed Macs that button is usually disabled, so use the command above instead.
 
 ## Give Voxa its permissions
 

@@ -19,6 +19,14 @@ contextBridge.exposeInMainWorld("voxa", {
     return () => ipcRenderer.removeListener("voxa:result", listener);
   },
   getSettings: () => ipcRenderer.invoke("voxa:settings:get"),
+  getUpdates: () => ipcRenderer.invoke("voxa:updates:get"),
+  setUpdates: (patch) => ipcRenderer.invoke("voxa:updates:set", patch),
+  runUpdate: () => ipcRenderer.invoke("voxa:updates:run"),
+  onUpdates: (cb) => {
+    const listener = (_event, state) => cb(state);
+    ipcRenderer.on("voxa:updates", listener);
+    return () => ipcRenderer.removeListener("voxa:updates", listener);
+  },
   setSettings: (patch) => ipcRenderer.invoke("voxa:settings:set", patch),
   getHistory: () => ipcRenderer.invoke("voxa:history:get"),
   clearHistory: () => ipcRenderer.invoke("voxa:history:clear"),

@@ -44,7 +44,7 @@
             <svg class="ico"><use href="#i-snippet" /></svg><span>Snippets</span>
           </button>
           <button class="nav-btn" data-view="settings" type="button">
-            <svg class="ico"><use href="#i-gear" /></svg><span>Settings</span>
+            <svg class="ico"><use href="#i-gear" /></svg><span>Settings</span><span class="nav-dot hidden" id="settingsDot" aria-label="Needs attention"></span>
           </button>
         </nav>
         <div class="side-foot">
@@ -313,6 +313,27 @@
                   <button class="btn" type="button" id="openSetup">Open setup</button>
                 </div>
                 <p class="note">Transcription runs on this Mac. History is stored locally and audio is discarded after each dictation.</p>
+              </div>
+
+              <h2 class="section-title">Voxa updates</h2>
+              <div class="group updates">
+                <div class="update-status" id="updateStatus">
+                  <span class="update-dot" aria-hidden="true"></span>
+                  <div class="update-text">
+                    <p class="update-title" id="updateTitle">Not checked yet</p>
+                    <p class="update-detail" id="updateDetail"></p>
+                  </div>
+                </div>
+                <div class="update-controls">
+                  <label class="update-check"><input type="checkbox" id="updateDaily" />Update Voxa every morning</label>
+                  <label class="update-at">At <select class="select update-time" id="updateTime" aria-label="Update time"></select></label>
+                  <button class="btn update-now" type="button" id="updateNow">Update now</button>
+                  <p class="note update-note">
+                    Voxa looks for a newer release of Voxa on GitHub, using the GitHub CLI account signed in on this Mac. It installs a release only when it is newer and signed
+                    with the same certificate as this copy, so your permissions, settings, history and dictionary stay as they are. It waits while you are dictating, then
+                    restarts quietly. If your Mac is asleep or Voxa is closed at that time, it updates the next time Voxa is open.
+                  </p>
+                </div>
               </div>
             </form>
           </section>

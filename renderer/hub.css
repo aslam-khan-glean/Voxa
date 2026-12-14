@@ -846,6 +846,85 @@ textarea.input {
   color: var(--danger);
 }
 
+/* Voxa updates */
+.updates {
+  padding: 14px 16px 16px;
+}
+
+.update-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.update-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.update-status[data-ok="true"] .update-dot {
+  background: var(--ok);
+}
+
+.update-status[data-ok="false"] .update-dot {
+  background: var(--danger);
+}
+
+.update-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.update-detail {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.update-controls {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 14px 0 0 17px;
+}
+
+.update-check,
+.update-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.update-check input {
+  margin: 0;
+}
+
+.update-time {
+  width: 120px;
+}
+
+.update-note {
+  margin: 2px 0 0;
+  padding: 0;
+  border-top: 0;
+  line-height: 1.5;
+}
+
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
 .saved {
   font-size: 12px;
   color: var(--muted);

@@ -659,6 +659,56 @@ async function saveSettings() {
   savedTimer = setTimeout(() => hint.classList.remove("show"), 1200);
 }
 
+/* ---------- Voxa updates ---------- */
+
+function timeLabel(value) {
+  const [h, m] = value.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function addTimeOption(value) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = timeLabel(value);
+  $("updateTime").append(option);
+}
+
+for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+  addTimeOption(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
+}
+
+function renderUpdates(state) {
+  if (!state) return;
+  if (![...$("updateTime").options].some((option) => option.value === state.time)) addTimeOption(state.time);
+  const status = state.status;
+  const box = $("updateStatus");
+  box.dataset.ok = status ? String(status.ok) : "";
+  $("updateTitle").textContent = state.running ? "Checking for updates…" : status ? status.title : "Not checked yet";
+  const parts = [status ? status.detail : `This is Voxa ${state.version}.`];
+  parts.push(state.next ? `Next update: ${state.next}.` : "Daily updates are off.");
+  $("updateDetail").textContent = parts.join(" ");
+  if (document.activeElement !== $("updateTime")) $("updateTime").value = state.time;
+  $("updateDaily").checked = state.enabled;
+  $("updateTime").disabled = !state.enabled;
+  $("updateNow").disabled = state.running;
+  $("updateNow").textContent = state.running ? "Updating…" : "Update now";
+  $("settingsDot").classList.toggle("hidden", !(status && status.ok === false));
+}
+
+$("updateDaily").addEventListener("change", async (event) => {
+  event.stopPropagation();
+  renderUpdates(await window.voxa.setUpdates({ enabled: event.target.checked }));
+});
+$("updateTime").addEventListener("change", async (event) => {
+  event.stopPropagation();
+  if (!event.target.value) return;
+  renderUpdates(await window.voxa.setUpdates({ time: event.target.value }));
+});
+$("updateNow").addEventListener("click", async () => {
+  renderUpdates(await window.voxa.runUpdate());
+});
+window.voxa.onUpdates(renderUpdates);
+
 async function refreshPermissions() {
   const perms = await window.voxa.getPermissions();
   const micOk = perms.microphone === "granted";
@@ -832,6 +882,7 @@ setInterval(() => {
 
 async function boot() {
   await fillSettings();
+  renderUpdates(await window.voxa.getUpdates());
   history = await window.voxa.getHistory();
   newestSeenId = history[0]?.id || "";
   renderHome();

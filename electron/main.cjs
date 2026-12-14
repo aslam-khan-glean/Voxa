@@ -23,6 +23,7 @@ const Store = require("electron-store");
 const whisper = require("./whisper.cjs");
 const { formatDictation } = require("./format.cjs");
 const { applyLexicon, contextTerms } = require("./lexicon.cjs");
+const { createUpdater, UPDATED_FLAG } = require("./updater.cjs");
 
 const execFileAsync = promisify(execFile);
 const ROOT = path.join(__dirname, "..");
@@ -92,6 +93,14 @@ const store = new Store({
 let tray = null;
 let overlay = null;
 let hub = null;
+const updater = createUpdater({
+  app,
+  store,
+  isBusy: () => recording || transcribing,
+  onStatus: (state) => {
+    if (hub && !hub.isDestroyed()) hub.webContents.send("voxa:updates", state);
+  },
+});
 let recording = false;
 let transcribing = false;
 let lastFrontApp = "";
@@ -1388,6 +1397,9 @@ function bindIpc() {
   ipcMain.handle("voxa:toggle", () => toggleDictation());
   ipcMain.handle("voxa:cancel", () => cancelDictation());
   ipcMain.handle("voxa:settings:get", () => publicSettings());
+  ipcMain.handle("voxa:updates:get", () => updater.state());
+  ipcMain.handle("voxa:updates:set", (_event, patch) => updater.configure(patch || {}));
+  ipcMain.handle("voxa:updates:run", () => updater.runNow());
   ipcMain.handle("voxa:settings:set", (_event, patch) => {
     const next = patch || {};
     const allowed = new Set([
@@ -1689,7 +1701,9 @@ if (!gotLock) {
     bindIpc();
     createOverlay();
     createHub();
-    showHub();
+    // After an automatic update Voxa restarts quietly instead of opening its window.
+    if (!process.argv.includes(UPDATED_FLAG)) showHub();
+    updater.start();
     whisper.warmup().then(() => sendState({ state: recording ? "listening" : "idle" }));
     tray = new Tray(trayImage());
     tray.setToolTip(`Voxa — hold ${shortcutGlyph(getShortcuts().ptt)} and speak`);

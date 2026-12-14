@@ -43,7 +43,7 @@ Voxa understands **English** only.
 
 ## Install Voxa
 
-1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.0.1-arm64.dmg`).
+1. Go to the [**Releases page**](https://github.com/aslam-khan-glean/Voxa/releases/latest) and download the file ending in **`.dmg`** (for example `Voxa-1.2.0-arm64.dmg`).
 2. Double-click the downloaded file. A window opens showing the Voxa icon and an Applications folder.
 3. **Drag the Voxa icon onto the Applications folder.**
 4. Open your **Applications** folder (Finder → Go → Applications).
@@ -118,10 +118,24 @@ The Voxa window has four sections:
   - **Behaviour**: whether text is inserted automatically, whether the widget shows when idle, how long the confirmation stays, and launch at login.
   - **Appearance**: Light, Dark or System theme.
   - **Privacy and permissions**: permission status and the setup screen.
+  - **Voxa updates**: keeps Voxa up to date on its own (see below).
+
+### Updates
+
+Voxa can update itself every morning. Open **Settings → Voxa updates**:
+
+- **Update Voxa every morning** is on by default. Pick the time in the **At** menu (9:00 AM unless you change it).
+- **Update now** checks straight away.
+- The line at the top tells you what happened last time, for example "Voxa is up to date", and when the next check is.
+
+Voxa installs a new version only if it is newer than yours and signed with the same certificate as your copy, so your permissions, settings, history and dictionary stay as they are. It never updates while you're dictating; it restarts quietly afterwards. If your Mac is asleep or Voxa is closed at that time, it updates the next time Voxa is open.
+
+Updates come from this GitHub repository and need the [GitHub CLI](https://cli.github.com) (`gh`) installed and signed in (`gh auth login`), because the repository is private. Without it, the Updates section tells you so, and you can still update by downloading the newest `.dmg` from the Releases page.
 
 ## Your privacy
 
-- **Nothing leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking. The first time Voxa starts, macOS may download Apple's English speech model; your voice is never sent anywhere.
+- **Your voice never leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking. The first time Voxa starts, macOS may download Apple's English speech model; your voice is never sent anywhere.
+- **The only thing Voxa looks up online is updates.** Once a day (or when you click **Update now**) it asks GitHub for the newest Voxa release. Nothing about you or your dictations is sent. Turn off **Update Voxa every morning** to stop this.
 - **Audio is deleted** right after each dictation is transcribed.
 - **A small diagnostics log** (`voxa-diagnostics.log`) records timings, audio levels and which speech engine ran for each dictation. It never contains your words or your audio.
 - **Your history, dictionary, snippets and settings** are saved only on your Mac, in `~/Library/Application Support/Voxa`.

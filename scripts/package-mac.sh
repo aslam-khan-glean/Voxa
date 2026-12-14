@@ -11,7 +11,8 @@
 # scripts/make-signing-cert.sh (created on first run), so macOS permissions survive rebuilds.
 # SIGN_IDENTITY=- signs ad hoc.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+# Physical path: npm reports dependency paths with symlinks resolved (/tmp is /private/tmp).
+cd "$(dirname "$0")/.." && cd "$(pwd -P)"
 
 NAME="Voxa"
 BUNDLE_ID="com.voxa.app"
@@ -92,6 +93,7 @@ npm ls --omit=dev --parseable --all 2>/dev/null | tail -n +2 | sed "s|^$PWD/||" 
   mkdir -p "$RES/app/$(dirname "$dep")"
   cp -R "$dep" "$RES/app/$dep"
 done
+[ -d "$RES/app/node_modules/electron-store" ] || { echo "Voxa's dependencies were not copied into the app. Run npm install, then try again." >&2; exit 1; }
 # Built by scripts/install.sh: tells the app's updater to rebuild from this checkout.
 if [ -n "${VOXA_SOURCE_DIR:-}" ]; then
   VOXA_SOURCE_DIR="$VOXA_SOURCE_DIR" VOXA_SOURCE_PATH="${VOXA_SOURCE_PATH:-$PATH}" \

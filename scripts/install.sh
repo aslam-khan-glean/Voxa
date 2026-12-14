@@ -11,7 +11,7 @@
 # Building on this Mac means macOS doesn't treat Voxa as a downloaded app, so there is no
 # "Not Opened" prompt. Each Mac signs its own copy with a certificate made on first run.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." && cd "$(pwd -P)"
 ROOT="$PWD"
 
 PULL=1

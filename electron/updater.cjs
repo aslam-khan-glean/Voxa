@@ -1,9 +1,10 @@
 // Keeps the installed Voxa up to date with the newest GitHub release.
 //
 // The repository is public, so releases are read from GitHub's public API without any
-// account or token. A release is only installed if it is newer, signed by the same
-// certificate as the running app, and Voxa is not dictating. The app is then swapped in
-// place and relaunched in the background.
+// account or token. Downloaded copies install the release's .zip; copies built by
+// scripts/install.sh rebuild their own checkout instead. Either way the new app is only
+// installed if it is newer, signed by the same certificate as the running app, and Voxa is
+// not dictating. The app is then swapped in place and relaunched in the background.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -49,6 +50,7 @@ function validTime(value) {
 }
 
 class FriendlyError extends Error {}
+class BusyError extends Error {}
 
 async function latestRelease() {
   let response;
@@ -122,17 +124,53 @@ function createUpdater({ app, store, isBusy, onStatus }) {
     return line.slice("designated => ".length).trim();
   }
 
+  // Copies installed by scripts/install.sh carry the folder they were built from, and update
+  // by rebuilding it; downloaded copies update from the release's .zip.
+  function sourceInstall() {
+    try {
+      const info = JSON.parse(fs.readFileSync(path.join(process.resourcesPath, "source.json"), "utf8"));
+      return info && info.dir ? info : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function buildFromSource(source) {
+    const script = path.join(source.dir, "scripts", "install.sh");
+    if (!fs.existsSync(script)) throw new Error(`the Voxa folder ${source.dir} is missing, so Voxa can't rebuild itself. Run the install command again`);
+    try {
+      await run("/bin/bash", [script, "--build-only"], {
+        cwd: source.dir,
+        env: { ...process.env, PATH: source.path || "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" },
+        timeout: 20 * 60 * 1000,
+        maxBuffer: 8 * 1024 * 1024,
+      });
+    } catch (error) {
+      const lines = `${error.stderr || ""}`.replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").filter(Boolean);
+      const reason = (lines.pop() || error.message || "the build failed").replace(/^Voxa was not installed\.\s*/, "");
+      throw new Error(`Voxa could not be rebuilt from ${source.dir}: ${reason.replace(/\.$/, "")}`);
+    }
+    return path.join(source.dir, "dist", "Voxa.app");
+  }
+
   async function install({ tag, zipUrl }) {
-    if (!zipUrl) throw new Error(`release ${tag} has no .zip download`);
+    const source = sourceInstall();
+    if (!source && !zipUrl) throw new Error(`release ${tag} has no .zip download`);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "voxa-update-"));
     const current = appBundle();
     const staged = path.join(path.dirname(current), ".Voxa-update.app");
     try {
-      const zip = path.join(work, "Voxa.zip");
-      await download(zipUrl, zip);
-      await run("/usr/bin/ditto", ["-x", "-k", zip, path.join(work, "unzipped")]);
-      const fresh = path.join(work, "unzipped", "Voxa.app");
+      let fresh;
+      if (source) {
+        fresh = await buildFromSource(source);
+      } else {
+        const zip = path.join(work, "Voxa.zip");
+        await download(zipUrl, zip);
+        await run("/usr/bin/ditto", ["-x", "-k", zip, path.join(work, "unzipped")]);
+        fresh = path.join(work, "unzipped", "Voxa.app");
+      }
       if (!fs.existsSync(fresh)) throw new Error(`release ${tag} does not contain Voxa.app`);
+      if (isBusy()) throw new BusyError();
 
       const freshVersion = (await run("/usr/bin/defaults", ["read", path.join(fresh, "Contents", "Info.plist"), "CFBundleShortVersionString"])).stdout.trim();
       if (!isNewer(freshVersion, app.getVersion())) throw new Error(`release ${tag} contains Voxa ${freshVersion}, which is not newer`);
@@ -206,6 +244,12 @@ function createUpdater({ app, store, isBusy, onStatus }) {
       await install(release);
       return store.get("updateStatus");
     } catch (error) {
+      if (error instanceof BusyError) {
+        setStatus(true, `Voxa ${tag.replace(/^v/, "")} is ready to install`, `${stamp()}: Waiting until the current dictation finishes.`);
+        clearTimeout(busyTimer);
+        busyTimer = setTimeout(() => runNow({ manual }), BUSY_RETRY_MS);
+        return store.get("updateStatus");
+      }
       return setStatus(false, "Voxa was not updated", `${stamp()}: ${error.message || error}. The current version was kept.`);
     }
   }

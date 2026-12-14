@@ -832,6 +832,109 @@
         color: var(--ink);
       }
 
+      .terminal {
+        margin-top: 40px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .terminal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .terminal-head h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .terminal-head p {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .terminal-head strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .tag {
+        flex: 0 0 auto;
+        padding: 3px 9px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .terminal-body {
+        padding: 18px 22px 20px;
+      }
+
+      ol.mini {
+        display: grid;
+        gap: 6px;
+        padding-left: 20px;
+        color: var(--ink-2);
+        font-size: 14px;
+      }
+
+      ol.mini strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .code {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 10px 10px 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--subtle);
+      }
+
+      .code code {
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+        white-space: nowrap;
+        font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+        color: var(--ink);
+      }
+
+      .copy {
+        flex: 0 0 auto;
+        height: 28px;
+        font-size: 12.5px;
+      }
+
+      .fine {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .fine code,
+      .guide-steps code {
+        font: 12.5px ui-monospace, "SF Mono", Menlo, monospace;
+        color: var(--ink-2);
+      }
+
+      .guide-alt {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
       /* Install guide shown after a download starts */
       .guide {
         width: min(640px, 100% - 32px);
@@ -1307,6 +1410,30 @@
               </dl>
             </div>
           </div>
+          <div class="terminal" id="terminal">
+            <div class="terminal-head">
+              <div>
+                <h3>Install with Terminal</h3>
+                <p>For company-managed Macs where <strong>Open Anyway</strong> does nothing. Voxa is built on your Mac, so macOS doesn't block it.</p>
+              </div>
+              <span class="tag">Company Macs</span>
+            </div>
+            <div class="terminal-body">
+              <ol class="mini">
+                <li>Install <a href="https://nodejs.org">Node.js</a> (the LTS version), if you don't have it.</li>
+                <li>Open <strong>Terminal</strong> (⌘ Space, type "Terminal"), paste this command and press Return:</li>
+              </ol>
+              <div class="code">
+                <code id="installCmd">git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa &amp;&amp; ~/Voxa/scripts/install.sh</code>
+                <button class="btn copy" type="button" data-copy="installCmd">Copy</button>
+              </div>
+              <p class="fine">
+                It takes a few minutes the first time. If macOS asks to install the Command Line Tools, click <strong>Install</strong>, wait for it to finish, then run the
+                command again. Voxa opens when it's done and updates itself from the <code>~/Voxa</code> folder, so keep that folder. To update by hand, run
+                <code>~/Voxa/scripts/install.sh</code>.
+              </p>
+            </div>
+          </div>
           <div class="shot">
             <img src="images/setup.png" alt="The Set up Voxa screen, with all four permissions allowed" loading="lazy" width="1960" />
           </div>
@@ -1403,6 +1530,7 @@
             <p>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to <strong>Security</strong> and click <strong>Open Anyway</strong> next to the Voxa message.</p>
             <div class="mac-row" aria-hidden="true"><span>"Voxa.app" was blocked to protect your Mac.</span><i>Open Anyway</i></div>
             <a class="btn guide-link" href="x-apple.systempreferences:com.apple.preference.security?General">Open Privacy &amp; Security</a>
+            <p class="guide-alt">On a company-managed Mac, Open Anyway may do nothing. Use <a href="#terminal" data-close>Install with Terminal</a> instead.</p>
           </div>
         </li>
         <li>
@@ -1426,6 +1554,19 @@
         });
       });
       guide.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => guide.close()));
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const text = document.getElementById(button.dataset.copy).textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = "Copied";
+          } catch {
+            getSelection().selectAllChildren(document.getElementById(button.dataset.copy));
+            button.textContent = "Press ⌘C";
+          }
+          setTimeout(() => (button.textContent = "Copy"), 1800);
+        });
+      });
       guide.addEventListener("click", (event) => {
         if (event.target === guide) guide.close();
       });

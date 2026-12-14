@@ -92,6 +92,11 @@ npm ls --omit=dev --parseable --all 2>/dev/null | tail -n +2 | sed "s|^$PWD/||" 
   mkdir -p "$RES/app/$(dirname "$dep")"
   cp -R "$dep" "$RES/app/$dep"
 done
+# Built by scripts/install.sh: tells the app's updater to rebuild from this checkout.
+if [ -n "${VOXA_SOURCE_DIR:-}" ]; then
+  VOXA_SOURCE_DIR="$VOXA_SOURCE_DIR" VOXA_SOURCE_PATH="${VOXA_SOURCE_PATH:-$PATH}" \
+    node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ dir: process.env.VOXA_SOURCE_DIR, path: process.env.VOXA_SOURCE_PATH }) + "\n")' "$RES/source.json"
+fi
 ditto native/VoxaKeys.app "$RES/native/VoxaKeys.app"
 ditto native/VoxaTranscribe.app "$RES/native/VoxaTranscribe.app"
 

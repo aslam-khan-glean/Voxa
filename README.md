@@ -60,6 +60,25 @@ Voxa understands **English** only.
 
 > **Tip:** Always run Voxa from the Applications folder. If you open it straight from the download window, macOS may forget its permissions later.
 
+### Install with Terminal (for company-managed Macs)
+
+On a Mac managed by your company, **Open Anyway** may do nothing, because IT has turned it off. Install this way instead: Voxa is built on your Mac, so macOS doesn't treat it as a downloaded app and doesn't block it.
+
+1. Install [Node.js](https://nodejs.org) (the LTS version), if you don't have it.
+2. Open **Terminal** (⌘ Space, type "Terminal"), paste this and press Return:
+
+   ```bash
+   git clone https://github.com/aslam-khan-glean/Voxa.git ~/Voxa && ~/Voxa/scripts/install.sh
+   ```
+
+3. If macOS asks to install the **Command Line Tools**, click **Install**, wait for it to finish, then run the command again.
+
+The first time takes a few minutes. Voxa opens when it's done; then allow its permissions as described below.
+
+This copy updates itself by fetching the newest code into the `~/Voxa` folder and rebuilding, so keep that folder. To update by hand, run `~/Voxa/scripts/install.sh`.
+
+If the install stops with "npm did not download Electron", your Mac's npm security firewall skipped a step. Ask your IT or security team how to install the `electron` npm package, then run the command again.
+
 ## Give Voxa its permissions
 
 The first time Voxa opens, it shows a **Set up Voxa** screen with four permissions. Each row turns to **● Allowed** on its own once you've switched it on.
@@ -135,7 +154,7 @@ Voxa can update itself every morning. Open **Settings → Voxa updates**:
 
 Voxa installs a new version only if it is newer than yours and signed with the same certificate as your copy, so your permissions, settings, history and dictionary stay as they are. It never updates while you're dictating; it restarts quietly afterwards. If your Mac is asleep or Voxa is closed at that time, it updates the next time Voxa is open.
 
-Updates come from this repository's public Releases page. No GitHub account is needed. You can also update by hand at any time by downloading the newest version from the [download page](https://aslam-khan-glean.github.io/Voxa/).
+Voxa checks this repository's public Releases page for a new version. No GitHub account is needed. A downloaded copy installs the new release; a copy installed with Terminal fetches the newest code into `~/Voxa` and rebuilds itself. You can also update by hand at any time: download the newest version from the [download page](https://aslam-khan-glean.github.io/Voxa/), or run `~/Voxa/scripts/install.sh` if you installed with Terminal.
 
 ## Your privacy
 

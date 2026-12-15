@@ -59,9 +59,11 @@ const STYLE_BY_APP = {
   imessage: "personal",
 };
 
+// Hands-free by default is a double tap of the push-to-talk keys rather than a key combo.
+const DOUBLE_TAP = "double-tap";
 const DEFAULT_SHORTCUTS = {
   ptt: "alt",
-  handsfree: "ctrl+alt+space",
+  handsfree: DOUBLE_TAP,
   cancel: "escape",
 };
 
@@ -117,6 +119,13 @@ let pttHeld = false;
 let pttTimer = null;
 let releaseTimer = null;
 let handsfreeLock = false;
+let pttDownAt = 0;
+let lastTapAt = 0;
+let pttTapSpoiled = false;
+// A tap is a press and release of the push-to-talk keys shorter than TAP_MAX_MS; two taps
+// within DOUBLE_TAP_MS start or stop hands-free.
+const TAP_MAX_MS = 300;
+const DOUBLE_TAP_MS = 400;
 // How long the push-to-talk keys must be held before recording starts. Tune here, or
 // set "pttHoldMs" in voxa-settings.json (clamped to 300–3000).
 const DEFAULT_PTT_HOLD_MS = 500;
@@ -224,6 +233,7 @@ function normalizeCombo(value) {
 }
 
 function shortcutGlyph(combo) {
+  if (combo === DOUBLE_TAP) return `${shortcutGlyph(getShortcuts().ptt)} ${shortcutGlyph(getShortcuts().ptt)}`;
   const map = {
     cmd: "⌘",
     ctrl: "⌃",
@@ -244,7 +254,10 @@ function getShortcuts() {
   const stored = store.get("shortcuts") || {};
   return {
     ptt: normalizeCombo(stored.ptt || DEFAULT_SHORTCUTS.ptt) || DEFAULT_SHORTCUTS.ptt,
-    handsfree: normalizeCombo(stored.handsfree || DEFAULT_SHORTCUTS.handsfree) || DEFAULT_SHORTCUTS.handsfree,
+    handsfree:
+      stored.handsfree === DOUBLE_TAP || !stored.handsfree
+        ? DOUBLE_TAP
+        : normalizeCombo(stored.handsfree) || DEFAULT_SHORTCUTS.handsfree,
     cancel: normalizeCombo(stored.cancel || DEFAULT_SHORTCUTS.cancel) || DEFAULT_SHORTCUTS.cancel,
   };
 }
@@ -256,6 +269,11 @@ function migrateShortcuts() {
     handsfree: stored.handsfree === "fn+space" || !stored.handsfree ? DEFAULT_SHORTCUTS.handsfree : stored.handsfree,
     cancel: stored.cancel || DEFAULT_SHORTCUTS.cancel,
   };
+  // The old default combo moves to double tap once; a combo picked later is kept.
+  if (!store.get("doubleTapMigrated")) {
+    if (next.handsfree === "ctrl+alt+space") next.handsfree = DOUBLE_TAP;
+    store.set("doubleTapMigrated", true);
+  }
   store.set("shortcuts", next);
 }
 
@@ -390,6 +408,10 @@ function publicSettings() {
       ptt: shortcutGlyph(shortcuts.ptt),
       handsfree: shortcutGlyph(shortcuts.handsfree),
       cancel: shortcutGlyph(shortcuts.cancel),
+      handsfreeHow:
+        shortcuts.handsfree === DOUBLE_TAP
+          ? `Double-tap ${shortcutGlyph(shortcuts.ptt)} to start recording, double-tap again to stop.`
+          : "Press once to start recording, press again to stop.",
     },
     userName: displayName(),
     detectedName: userName,
@@ -1265,11 +1287,23 @@ function syncPttFromMods(live) {
   // Start only on the exact combo (so ⌃⌥ for hands-free never arms ⌥ push-to-talk),
   // but keep holding as long as the push-to-talk keys stay down.
   const down = pttHeld ? comboHas(currentHold, ptt) : currentHold === ptt;
+  if (pttHeld && currentHold && currentHold !== ptt) pttTapSpoiled = true;
   if (down === pttHeld) return;
   if (down) {
     pttHeld = true;
     clearTimeout(releaseTimer);
     releaseTimer = null;
+    const now = Date.now();
+    const secondTap = lastTapAt && now - lastTapAt < DOUBLE_TAP_MS;
+    pttDownAt = now;
+    pttTapSpoiled = false;
+    lastTapAt = 0;
+    if (secondTap && getShortcuts().handsfree === DOUBLE_TAP && !transcribing) {
+      pttTapSpoiled = true;
+      trace("double-tap", { recording });
+      triggerHandsfree();
+      return;
+    }
     if (recording || transcribing) return;
     clearTimeout(pttTimer);
     const holdMs = pttHoldMs();
@@ -1286,6 +1320,8 @@ function syncPttFromMods(live) {
     return;
   }
   pttHeld = false;
+  const tapped = !pttTapSpoiled && !pttArmed && !transcribing && Date.now() - pttDownAt < TAP_MAX_MS;
+  lastTapAt = tapped ? Date.now() : 0;
   if (pttTimer) disarmPtt("released-early");
   clearTimeout(pttTimer);
   pttTimer = null;
@@ -1343,6 +1379,10 @@ function handleKeyEvent(msg) {
   if (!serviceOn()) return;
   // Any other input while the hold is pending (⌥+key, ⌥-click, ⌥-drag, Esc) means the
   // user is using Option for something else, so the pending activation is dropped.
+  if (msg.key || msg.mouse || msg.escape) {
+    pttTapSpoiled = true;
+    lastTapAt = 0;
+  }
   if ((msg.key || msg.mouse || msg.escape) && pttTimer && !recording && !transcribing) {
     disarmPtt(msg.mouse ? "mouse" : msg.escape ? "escape" : "key");
   }

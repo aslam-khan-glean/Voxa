@@ -156,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 emit(["escape": true])
             } else if let name = keyName(keyCode) {
                 emit(["key": name, "hold": lastHold])
+            } else if !lastHold.isEmpty {
+                emit(["key": "other", "hold": lastHold])
             }
         }
         return Unmanaged.passUnretained(event)
@@ -180,6 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 emit(["escape": true])
             } else if let name = keyName(event.keyCode) {
                 emit(["key": name, "hold": lastHold])
+            } else if !lastHold.isEmpty {
+                emit(["key": "other", "hold": lastHold])
             }
         }
     }

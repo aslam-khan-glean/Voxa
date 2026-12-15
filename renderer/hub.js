@@ -11,7 +11,7 @@ const sheet = $("sheet");
 let history = [];
 let dictionary = [];
 let snippets = [];
-let labels = { ptt: "⌥", handsfree: "⌃ ⌥ space", cancel: "esc" };
+let labels = { ptt: "⌥", handsfree: "⌥ ⌥", cancel: "esc", handsfreeHow: "" };
 let openItem = null;
 let saveTimer = 0;
 let savedTimer = 0;
@@ -114,6 +114,7 @@ function applyLabels(next) {
   renderKeys($("pttKbd"), labels.ptt);
   renderKeys($("handsfreeKbd"), labels.handsfree);
   renderKeys($("cancelKbd"), labels.cancel);
+  if (labels.handsfreeHow) $("handsfreeHow").textContent = labels.handsfreeHow;
   renderKeys($("sideKeys"), labels.ptt);
   renderKeys($("homeKeys"), labels.ptt);
   $("shortcutHint").textContent = `Hold ${labels.ptt} to dictate. Release to transcribe.`;
@@ -693,6 +694,12 @@ function renderUpdates(state) {
   $("updateNow").disabled = state.running;
   $("updateNow").textContent = state.running ? "Updating…" : "Update now";
   $("settingsDot").classList.toggle("hidden", !(status && status.ok === false));
+  $("sideUpdate").classList.toggle("hidden", !state.available);
+  $("sideUpdateTitle").textContent = state.running ? "Updating Voxa…" : "Update available";
+  $("sideUpdateCopy").textContent = state.running
+    ? "Voxa restarts by itself when it's done."
+    : `Voxa ${state.available} is ready. You have ${state.version}.`;
+  $("sideUpdateBtn").classList.toggle("hidden", Boolean(state.running));
 }
 
 $("updateDaily").addEventListener("change", async (event) => {
@@ -705,6 +712,9 @@ $("updateTime").addEventListener("change", async (event) => {
   renderUpdates(await window.voxa.setUpdates({ time: event.target.value }));
 });
 $("updateNow").addEventListener("click", async () => {
+  renderUpdates(await window.voxa.runUpdate());
+});
+$("sideUpdateBtn").addEventListener("click", async () => {
   renderUpdates(await window.voxa.runUpdate());
 });
 window.voxa.onUpdates(renderUpdates);

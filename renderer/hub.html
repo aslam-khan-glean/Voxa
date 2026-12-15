@@ -48,6 +48,11 @@
           </button>
         </nav>
         <div class="side-foot">
+          <div class="side-update hidden" id="sideUpdate" role="status">
+            <p class="side-update-title" id="sideUpdateTitle">Update available</p>
+            <p class="side-update-copy" id="sideUpdateCopy"></p>
+            <button class="btn btn-primary side-update-btn" type="button" id="sideUpdateBtn">Update</button>
+          </div>
           <p class="side-hint">Hold <span class="keys" id="sideKeys"></span> to dictate</p>
           <p class="side-perm" id="permLine">Checking permissions…</p>
         </div>
@@ -172,7 +177,7 @@
                 <div class="row">
                   <div class="row-text">
                     <span class="row-title">Hands-free</span>
-                    <span class="row-sub">Press once to start recording, press again to stop.</span>
+                    <span class="row-sub" id="handsfreeHow">Double-tap ⌥ to start recording, double-tap again to stop.</span>
                   </div>
                   <div class="row-ctrl">
                     <span class="keys" id="handsfreeKbd"></span>

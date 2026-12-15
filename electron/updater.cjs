@@ -18,6 +18,8 @@ const REPO = "aslam-khan-glean/Voxa";
 const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const DEFAULT_TIME = "09:00";
 const BUSY_RETRY_MS = 60 * 1000;
+// How often Voxa looks for a newer release to offer in the sidebar (no download).
+const AVAILABLE_CHECK_MS = 3 * 60 * 60 * 1000;
 const UPDATED_FLAG = "--voxa-updated";
 
 function parseVersion(value) {
@@ -105,10 +107,26 @@ function createUpdater({ app, store, isBusy, onStatus }) {
     return Date.now() >= today.getTime() ? "in a minute" : `today at ${label}`;
   }
 
+  function available() {
+    const tag = store.get("updateAvailable");
+    return tag && isNewer(tag, app.getVersion()) ? String(tag).replace(/^v/, "") : "";
+  }
+
+  async function checkAvailable() {
+    if (!app.isPackaged || running) return;
+    try {
+      const { tag } = await latestRelease();
+      const before = available();
+      store.set("updateAvailable", isNewer(tag, app.getVersion()) ? tag : "");
+      if (available() !== before) onStatus(publicState());
+    } catch {}
+  }
+
   function publicState() {
     return {
       ...settings(),
       version: app.getVersion(),
+      available: available(),
       status: store.get("updateStatus") || null,
       next: nextRun(),
       running: Boolean(running),
@@ -227,6 +245,7 @@ function createUpdater({ app, store, isBusy, onStatus }) {
       return setStatus(false, "Voxa was not updated", `${stamp()}: ${detail}`);
     }
     const { tag } = release;
+    store.set("updateAvailable", isNewer(tag, app.getVersion()) ? tag : "");
     if (!isNewer(tag, app.getVersion())) {
       const current = app.getVersion();
       const detail = isNewer(`v${current}`, tag)
@@ -295,6 +314,8 @@ function createUpdater({ app, store, isBusy, onStatus }) {
     finishPending();
     setTimeout(tick, 30 * 1000);
     setInterval(tick, 60 * 1000);
+    setTimeout(checkAvailable, 15 * 1000);
+    setInterval(checkAvailable, AVAILABLE_CHECK_MS);
   }
 
   function configure({ enabled, time } = {}) {

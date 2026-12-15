@@ -97,11 +97,11 @@ You can open this screen again any time from **Settings → Privacy and permissi
 3. **Speak** normally.
 4. **Let go of ⌥.** Voxa shows **Transcribing**, then types your words where your cursor is.
 
-A quick tap on ⌥ does nothing, so you won't start dictating by accident. Using ⌥ in a normal shortcut (like ⌥ + an arrow key) also won't start a recording.
+A single quick tap on ⌥ does nothing, so you won't start dictating by accident. Using ⌥ in a normal shortcut (like ⌥ + an arrow key) also won't start a recording.
 
 ### Hands-free (for longer talks)
 
-Press **⌃ Control + ⌥ Option + Space** to start. Talk as long as you like (up to 5 minutes), then press the same keys again to stop.
+**Double-tap ⌥** (two quick taps) to start. Talk as long as you like (up to 5 minutes), then double-tap ⌥ again to stop. You can pick a key combination instead in Settings → Keyboard shortcuts → Hands-free.
 
 ### Cancel
 

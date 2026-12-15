@@ -188,6 +188,31 @@ nav {
   color: var(--faint);
 }
 
+.side-update {
+  display: grid;
+  gap: 2px;
+  margin: 0 -4px 10px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.side-update-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.side-update-copy {
+  color: var(--muted);
+}
+
+.side-update-btn {
+  justify-self: start;
+  margin-top: 8px;
+}
+
 main {
   display: flex;
   flex-direction: column;

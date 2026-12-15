@@ -10,6 +10,9 @@ const sheet = $("sheet");
 
 let history = [];
 let dictionary = [];
+let corrections = [];
+let suggestions = [];
+let dictFilter = "all";
 let snippets = [];
 let labels = { ptt: "⌥", handsfree: "⌥ ⌥", cancel: "esc", handsfreeHow: "" };
 let openItem = null;
@@ -86,6 +89,7 @@ function words(text) {
 function showView(name) {
   views.forEach((view) => view.classList.toggle("active", view.id === `view-${name}`));
   navBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.view === name));
+  if (name === "dictionary") refreshSuggestions();
 }
 
 navBtns.forEach((btn) => btn.addEventListener("click", () => showView(btn.dataset.view)));
@@ -224,80 +228,207 @@ function setLiveStatus(state) {
 
 /* ---------- Dictionary ---------- */
 
-function renderDictionary() {
-  const query = $("dictSearch").value.trim().toLowerCase();
-  const items = dictionary.filter((item) => !query || `${item.term} ${item.hint || ""}`.toLowerCase().includes(query));
-  dictList.replaceChildren();
-  const empty = $("dictEmpty") || makeEmpty("dictEmpty", "book", dictList);
-  empty.classList.toggle("hidden", items.length > 0);
-  empty.querySelector(".empty-title").textContent = query ? "No matches" : "No words yet";
-  empty.querySelector(".empty-copy").textContent = query
-    ? "Try a different search."
-    : "Add names, acronyms and product terms so they are spelled correctly.";
+function wordKind(item) {
+  return item.source === "learned" ? "learned" : "manual";
+}
 
-  items.forEach((item) => {
-    const row = el("article", "entry");
-    if (editingDict === item.id) {
-      row.classList.add("editing");
-      const form = el("form", "edit-form");
-      const pair = el("div", "edit-row");
-      const term = el("input", "input");
-      term.value = item.term;
-      term.required = true;
-      const hint = el("input", "input");
-      hint.value = item.hint || "";
-      hint.placeholder = "Sounds like (optional)";
-      pair.append(term, hint);
-      const bar = el("div", "edit-actions");
-      bar.append(
-        textButton("Cancel", "", () => {
-          editingDict = null;
+function dictMatches(query, ...parts) {
+  return !query || parts.join(" ").toLowerCase().includes(query);
+}
+
+function renderSuggestions() {
+  const box = $("suggestBox");
+  box.classList.toggle("hidden", suggestions.length === 0);
+  $("suggestList").replaceChildren(
+    ...suggestions.map((item) => {
+      const chip = el("span", "suggestion");
+      chip.title = `Seen in ${item.dictations} dictations`;
+      chip.append(
+        el("span", "suggestion-term", item.term),
+        el("span", "suggestion-count", `${item.dictations}×`),
+        iconButton("plus", `Add “${item.term}” to Dictionary`, async () => {
+          dictionary = await window.voxa.approveSuggestion(item.term);
+          suggestions = suggestions.filter((s) => s.term !== item.term);
           renderDictionary();
         }),
-        Object.assign(el("button", "btn btn-primary", "Save"), { type: "submit" })
+        iconButton("trash", "Don't suggest this again", async () => {
+          suggestions = await window.voxa.dismissSuggestion(item.term);
+          renderDictionary();
+        })
       );
-      form.append(pair, bar);
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (!term.value.trim()) return;
-        dictionary = await window.voxa.updateDictionary({ id: item.id, term: term.value.trim(), hint: hint.value.trim() });
+      return chip;
+    })
+  );
+}
+
+async function refreshSuggestions() {
+  suggestions = (await window.voxa.getSuggestions()) || [];
+  renderSuggestions();
+}
+
+function wordRow(item) {
+  const row = el("article", "entry");
+  if (editingDict === item.id) {
+    row.classList.add("editing");
+    const form = el("form", "edit-form");
+    const pair = el("div", "edit-row");
+    const term = el("input", "input");
+    term.value = item.term;
+    term.required = true;
+    const hint = el("input", "input");
+    hint.value = item.hint || "";
+    hint.placeholder = "Sounds like (optional)";
+    pair.append(term, hint);
+    const bar = el("div", "edit-actions");
+    bar.append(
+      textButton("Cancel", "", () => {
         editingDict = null;
         renderDictionary();
-      });
-      form.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          editingDict = null;
-          renderDictionary();
-        }
-      });
-      row.style.gridTemplateColumns = "1fr";
-      row.append(form);
-      dictList.append(row);
-      setTimeout(() => term.focus(), 0);
-      return;
-    }
-    const main = el("div", "entry-main");
-    main.append(el("p", "entry-title", item.term));
-    if (item.hint) main.append(el("p", "entry-meta", item.hint));
-    const actions = el("div", "entry-actions");
-    actions.append(
-      iconButton("edit", "Edit", () => {
-        editingDict = item.id;
+      }),
+      Object.assign(el("button", "btn btn-primary", "Save"), { type: "submit" })
+    );
+    form.append(pair, bar);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!term.value.trim()) return;
+      dictionary = await window.voxa.updateDictionary({ id: item.id, term: term.value.trim(), hint: hint.value.trim() });
+      editingDict = null;
+      renderDictionary();
+    });
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        editingDict = null;
+        renderDictionary();
+      }
+    });
+    row.style.gridTemplateColumns = "1fr";
+    row.append(form);
+    setTimeout(() => term.focus(), 0);
+    return row;
+  }
+  const main = el("div", "entry-main");
+  const title = el("p", "entry-title", item.term);
+  if (wordKind(item) === "learned") title.append(el("span", "badge", "Learned"));
+  main.append(title);
+  const meta = [];
+  if (item.hint) meta.push(`Sounds like: ${item.hint}`);
+  if (item.uses) meta.push(`Used ${item.uses}×`);
+  if (meta.length) main.append(el("p", "entry-meta", meta.join(" · ")));
+  const actions = el("div", "entry-actions");
+  actions.append(
+    iconButton("edit", "Edit", () => {
+      editingDict = item.id;
+      renderDictionary();
+    }),
+    iconButton(
+      "trash",
+      "Delete",
+      async () => {
+        dictionary = await window.voxa.removeDictionary(item.id);
+        renderDictionary();
+        refreshSuggestions();
+      },
+      "danger"
+    )
+  );
+  row.append(main, actions);
+  return row;
+}
+
+function correctionRow(rule) {
+  const row = el("article", "entry");
+  if (editingDict === rule.id) {
+    row.classList.add("editing");
+    row.style.gridTemplateColumns = "1fr";
+    const form = el("form", "edit-form");
+    const pair = el("div", "edit-row");
+    const from = Object.assign(el("input", "input"), { value: rule.from, required: true, placeholder: "Heard as" });
+    const to = Object.assign(el("input", "input"), { value: rule.to, required: true, placeholder: "Correct spelling" });
+    pair.append(from, to);
+    const error = el("p", "edit-error hidden");
+    const bar = el("div", "edit-actions");
+    bar.append(
+      textButton("Cancel", "", () => {
+        editingDict = null;
         renderDictionary();
       }),
-      iconButton(
-        "trash",
-        "Delete",
-        async () => {
-          dictionary = await window.voxa.removeDictionary(item.id);
-          renderDictionary();
-        },
-        "danger"
-      )
+      Object.assign(el("button", "btn btn-primary", "Save"), { type: "submit" })
     );
-    row.append(main, actions);
-    dictList.append(row);
-  });
+    form.append(pair, error, bar);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const result = await window.voxa.updateCorrection({ id: rule.id, from: from.value, to: to.value });
+      corrections = result.corrections;
+      if (result.error) {
+        error.textContent = result.error;
+        error.classList.remove("hidden");
+        return;
+      }
+      editingDict = null;
+      renderDictionary();
+    });
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        editingDict = null;
+        renderDictionary();
+      }
+    });
+    row.append(form);
+    setTimeout(() => from.focus(), 0);
+    return row;
+  }
+  const main = el("div", "entry-main");
+  const title = el("p", "entry-title");
+  title.append(el("span", "heard", rule.from), el("span", "arrow", "→"), document.createTextNode(rule.to), el("span", "badge", "Correction"));
+  main.append(title);
+  const meta = [`Confirmed ${rule.count || 1}×`];
+  if (rule.applied) meta.push(`fixed ${rule.applied}×`);
+  if (rule.updatedAt) meta.push(`updated ${new Date(rule.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`);
+  main.append(el("p", "entry-meta", meta.join(" · ")));
+  const actions = el("div", "entry-actions");
+  actions.append(
+    iconButton("edit", "Edit", () => {
+      editingDict = rule.id;
+      renderDictionary();
+    }),
+    iconButton(
+      "trash",
+      "Delete correction",
+      async () => {
+        corrections = await window.voxa.removeCorrection(rule.id);
+        renderDictionary();
+      },
+      "danger"
+    )
+  );
+  row.append(main, actions);
+  return row;
+}
+
+function renderDictionary() {
+  const query = $("dictSearch").value.trim().toLowerCase();
+  $("dictFilter").querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.dataset.filter === dictFilter));
+  const words =
+    dictFilter === "corrections"
+      ? []
+      : dictionary.filter((item) => (dictFilter === "all" || wordKind(item) === dictFilter) && dictMatches(query, item.term, item.hint || ""));
+  const rules = dictFilter === "all" || dictFilter === "corrections" ? corrections.filter((rule) => dictMatches(query, rule.from, rule.to)) : [];
+  dictList.replaceChildren(...words.map(wordRow), ...rules.map(correctionRow));
+  const empty = $("dictEmpty") || makeEmpty("dictEmpty", "book", dictList);
+  const count = words.length + rules.length;
+  empty.classList.toggle("hidden", count > 0);
+  const titles = { all: "No words yet", manual: "No words added yet", learned: "No learned words yet", corrections: "No corrections yet" };
+  const copies = {
+    all: "Add names, acronyms and product terms so they are spelled correctly.",
+    manual: "Add names, acronyms and product terms above.",
+    learned: "Add suggested words, and they appear here.",
+    corrections: "Open a dictation on Home, click Edit, fix a word and tick “Remember”.",
+  };
+  empty.querySelector(".empty-title").textContent = query ? "No matches" : titles[dictFilter];
+  empty.querySelector(".empty-copy").textContent = query ? "Try a different search." : copies[dictFilter];
+  const learned = corrections.length + dictionary.filter((item) => wordKind(item) === "learned").length;
+  $("clearLearning").classList.toggle("hidden", learned === 0 && !suggestions.length);
+  renderSuggestions();
 }
 
 function makeEmpty(id, iconName, after) {
@@ -400,23 +531,122 @@ function renderSnippets() {
 
 /* ---------- Detail sheet ---------- */
 
+let sheetPairs = [];
+let diffTimer = 0;
+
+function setSheetEditing(editing) {
+  $("sheetBody").classList.toggle("hidden", editing);
+  $("sheetEdit").classList.toggle("hidden", !editing);
+  $("sheetActions").classList.toggle("hidden", editing);
+  $("sheetEditActions").classList.toggle("hidden", !editing);
+  if (!editing) {
+    sheetPairs = [];
+    $("sheetLearn").classList.add("hidden");
+  }
+}
+
 function openSheet(item) {
   openItem = item;
+  setSheetEditing(false);
   const meta = [item.app || "Dictation", new Date(item.at).toLocaleString()];
+  if (item.edited) meta.push("Edited");
   $("sheetMeta").textContent = meta.join(" · ");
   $("sheetBody").textContent = item.text;
+  const fixes = Array.isArray(item.corrections) ? item.corrections : [];
+  $("sheetCorrected").classList.toggle("hidden", !(item.uncorrected && fixes.length));
+  $("sheetCorrectedText").textContent = `Your saved corrections were applied: ${fixes.map((fix) => `${fix.from} → ${fix.to}`).join(", ")}.`;
   const original = $("sheetOriginal");
   const showOriginal = item.raw && item.raw !== item.text;
-  original.textContent = showOriginal ? `Before cleanup: ${item.raw}` : "";
+  original.textContent = showOriginal ? `Original recognition: ${item.raw}` : "";
   original.classList.toggle("hidden", !showOriginal);
   sheet.classList.remove("hidden");
 }
 
 function closeSheet() {
   openItem = null;
+  clearTimeout(diffTimer);
+  setSheetEditing(false);
   sheet.classList.add("hidden");
 }
 
+function renderLearnList() {
+  const box = $("sheetLearn");
+  box.classList.toggle("hidden", sheetPairs.length === 0);
+  $("sheetLearnList").replaceChildren(
+    ...sheetPairs.map((pair, index) => {
+      const row = el("label", `learn-row ${pair.error ? "disabled" : ""}`.trim());
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = Boolean(pair.remember);
+      check.disabled = Boolean(pair.error);
+      check.addEventListener("change", () => {
+        sheetPairs[index].remember = check.checked;
+      });
+      const text = el("span");
+      text.append(el("span", "heard", pair.from), el("span", "arrow", "→"), document.createTextNode(pair.to));
+      row.append(check, text);
+      if (pair.error) row.append(el("span", "learn-why", pair.error));
+      return row;
+    })
+  );
+}
+
+async function refreshSheetPairs() {
+  if (!openItem) return;
+  const before = openItem.text;
+  const after = $("sheetEdit").value;
+  const pairs = (await window.voxa.diffCorrections({ before, after })) || [];
+  const ticked = new Set(sheetPairs.filter((pair) => pair.remember).map((pair) => `${pair.from}\u0000${pair.to}`));
+  sheetPairs = pairs.map((pair) => ({ ...pair, remember: !pair.error && ticked.has(`${pair.from}\u0000${pair.to}`) }));
+  renderLearnList();
+}
+
+$("sheetEditBtn").addEventListener("click", () => {
+  if (!openItem) return;
+  $("sheetEdit").value = openItem.text;
+  $("sheetEditNote").textContent = "Fix the words Voxa got wrong.";
+  setSheetEditing(true);
+  setTimeout(() => $("sheetEdit").focus(), 0);
+});
+$("sheetEdit").addEventListener("input", () => {
+  clearTimeout(diffTimer);
+  diffTimer = setTimeout(refreshSheetPairs, 200);
+});
+$("sheetEditCancel").addEventListener("click", () => setSheetEditing(false));
+$("sheetEditSave").addEventListener("click", async () => {
+  if (!openItem) return;
+  clearTimeout(diffTimer);
+  await refreshSheetPairs();
+  const text = $("sheetEdit").value.trim();
+  if (!text) {
+    $("sheetEditNote").textContent = "The transcript can't be empty.";
+    return;
+  }
+  const remember = sheetPairs.filter((pair) => pair.remember && !pair.error).map(({ from, to }) => ({ from, to }));
+  const id = openItem.id;
+  if (text !== openItem.text) history = await window.voxa.editHistory({ id, text });
+  if (remember.length) {
+    const result = await window.voxa.saveCorrections(remember);
+    corrections = result.corrections;
+    renderDictionary();
+  }
+  renderHome();
+  const item = history.find((entry) => entry.id === id);
+  if (item) openSheet(item);
+  if (remember.length) {
+    $("sheetCorrectedText").textContent = `Saved. Voxa will use ${remember.length === 1 ? "this correction" : `these ${remember.length} corrections`} in future dictations.`;
+    $("sheetUndo").classList.add("hidden");
+    $("sheetCorrected").classList.remove("hidden");
+  }
+});
+$("sheetUndo").addEventListener("click", async () => {
+  if (!openItem) return;
+  const id = openItem.id;
+  history = await window.voxa.undoCorrections(id);
+  renderHome();
+  const item = history.find((entry) => entry.id === id);
+  if (item) openSheet(item);
+});
 $("sheetClose").addEventListener("click", closeSheet);
 $("sheetCopy").addEventListener("click", () => openItem && navigator.clipboard.writeText(openItem.text));
 $("sheetPaste").addEventListener("click", () => openItem && window.voxa.pasteHistory(openItem.id));
@@ -628,6 +858,7 @@ async function fillSettings() {
   if (form.microphoneId.value !== (settings.microphoneId || "")) form.microphoneId.value = "";
   applyLabels(settings.shortcutLabels);
   dictionary = settings.dictionary || [];
+  corrections = settings.corrections || [];
   snippets = settings.snippets || [];
 }
 
@@ -828,6 +1059,21 @@ $("openSetup").addEventListener("click", openSetup);
 
 $("homeSearch").addEventListener("input", renderHome);
 $("dictSearch").addEventListener("input", renderDictionary);
+$("dictFilter").addEventListener("click", (event) => {
+  const btn = event.target.closest("button[data-filter]");
+  if (!btn) return;
+  dictFilter = btn.dataset.filter;
+  editingDict = null;
+  renderDictionary();
+});
+$("clearLearning").addEventListener("click", async () => {
+  if (!confirm("Clear learning data? This removes learned words, saved corrections and dismissed suggestions. Words you added yourself are kept.")) return;
+  const result = await window.voxa.clearLearning();
+  dictionary = result.dictionary;
+  corrections = result.corrections;
+  await refreshSuggestions();
+  renderDictionary();
+});
 $("snipSearch").addEventListener("input", renderSnippets);
 $("clearHistory").addEventListener("click", async () => {
   if (!confirm("Clear all dictation history? This cannot be undone.")) return;
@@ -898,6 +1144,7 @@ async function boot() {
   renderHome();
   renderDictionary();
   renderSnippets();
+  refreshSuggestions();
   refreshPermissions();
   const status = await window.voxa.getSetupStatus();
   if (status.needed) openSetup();

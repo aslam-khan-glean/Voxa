@@ -111,11 +111,28 @@
               <input class="input" name="hint" placeholder="Sounds like (optional)" />
               <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus" /></svg>Add</button>
             </form>
-            <label class="search-field block">
-              <svg class="ico"><use href="#i-search" /></svg>
-              <input id="dictSearch" type="search" placeholder="Search dictionary" autocomplete="off" />
-            </label>
+            <div class="suggest hidden" id="suggestBox">
+              <p class="suggest-title">Suggested words</p>
+              <p class="suggest-sub">These came up in several of your dictations. Add the ones Voxa should learn; nothing is saved until you do.</p>
+              <div class="suggest-list" id="suggestList"></div>
+            </div>
+            <div class="dict-tools">
+              <label class="search-field">
+                <svg class="ico"><use href="#i-search" /></svg>
+                <input id="dictSearch" type="search" placeholder="Search dictionary" autocomplete="off" />
+              </label>
+              <div class="segmented" id="dictFilter" role="tablist" aria-label="Show">
+                <button type="button" role="tab" data-filter="all" class="active">All</button>
+                <button type="button" role="tab" data-filter="manual">Added by you</button>
+                <button type="button" role="tab" data-filter="learned">Learned</button>
+                <button type="button" role="tab" data-filter="corrections">Corrections</button>
+              </div>
+            </div>
             <div id="dictList" class="list"></div>
+            <div class="dict-foot">
+              <span class="row-sub" id="learnNote">Words here are sent to the speech engine as hints. Corrections fix future dictations after they are transcribed.</span>
+              <button class="btn btn-quiet" type="button" id="clearLearning">Clear learning data</button>
+            </div>
           </section>
 
           <!-- Snippets -->
@@ -417,13 +434,26 @@
       <div class="dialog dialog-wide">
         <p class="dialog-meta" id="sheetMeta"></p>
         <div class="dialog-body" id="sheetBody"></div>
+        <textarea class="input sheet-edit hidden" id="sheetEdit" rows="5" aria-label="Edit transcript"></textarea>
+        <div class="learn hidden" id="sheetLearn">
+          <p class="learn-title">Remember for future dictations</p>
+          <div id="sheetLearnList"></div>
+        </div>
+        <p class="dialog-note hidden" id="sheetCorrected"><span id="sheetCorrectedText"></span> <button class="link-btn" type="button" id="sheetUndo">Undo</button></p>
         <p class="dialog-note hidden" id="sheetOriginal"></p>
-        <div class="dialog-actions">
+        <div class="dialog-actions" id="sheetActions">
           <button class="btn btn-quiet danger" type="button" id="sheetDelete">Delete</button>
           <span class="spacer"></span>
+          <button class="btn" type="button" id="sheetEditBtn"><svg class="ico"><use href="#i-edit" /></svg>Edit</button>
           <button class="btn" type="button" id="sheetCopy">Copy</button>
           <button class="btn" type="button" id="sheetPaste">Insert again</button>
           <button class="btn btn-primary" type="button" id="sheetClose">Done</button>
+        </div>
+        <div class="dialog-actions hidden" id="sheetEditActions">
+          <span class="row-sub" id="sheetEditNote">Fix the words Voxa got wrong.</span>
+          <span class="spacer"></span>
+          <button class="btn" type="button" id="sheetEditCancel">Cancel</button>
+          <button class="btn btn-primary" type="button" id="sheetEditSave">Save</button>
         </div>
       </div>
     </div>

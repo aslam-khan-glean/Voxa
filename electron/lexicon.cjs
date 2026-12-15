@@ -67,8 +67,12 @@ function editDistance(a, b) {
   return prev[b.length];
 }
 
+function entries(dictionary) {
+  return Array.isArray(dictionary) ? dictionary.filter((item) => item && typeof item === "object") : [];
+}
+
 function userTerms(dictionary) {
-  return [...new Set((dictionary || []).map((item) => String(item.term || "").trim()).filter(Boolean))];
+  return [...new Set(entries(dictionary).map((item) => String(item.term || "").trim()).filter(Boolean))];
 }
 
 // Only the user's own Dictionary is sent to the recognizer as hints.
@@ -78,7 +82,7 @@ function contextTerms(dictionary = []) {
 
 function replaceAliases(text, dictionary) {
   let next = text;
-  for (const item of dictionary || []) {
+  for (const item of entries(dictionary)) {
     if (!item.term) continue;
     const aliases = String(item.hint || "")
       .split(/[,/]/)

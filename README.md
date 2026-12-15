@@ -121,8 +121,8 @@ Open **Settings → Keyboard shortcuts** and click **Change**. Push to talk has 
 
 The Voxa window has four sections:
 
-- **Home** greets you by name, shows your dictation stats, and lists past dictations by day. Search them, copy one, insert it again, or delete it.
-- **Dictionary**: add words Voxa should always spell your way, like names or product terms.
+- **Home** greets you by name, shows your dictation stats, and lists past dictations by day. Search them, copy one, insert it again, edit it, or delete it.
+- **Dictionary**: words Voxa should always spell your way, like names or product terms, plus the corrections and words Voxa has learned with your approval (see below).
 - **Snippets**: save text you type often, and give it a short phrase to say. Say the phrase while dictating to insert the full text.
 - **Settings** has these sections:
   - **Profile**: the name shown on Home.
@@ -133,6 +133,16 @@ The Voxa window has four sections:
   - **Appearance**: Light, Dark or System theme.
   - **Privacy and permissions**: permission status and the setup screen.
   - **Voxa updates**: keeps Voxa up to date on its own (see below).
+
+### Teaching Voxa your words
+
+Voxa gets better at your vocabulary over time, but it only remembers what you approve.
+
+- **Correct a dictation.** On **Home**, open a dictation and click **Edit**. Fix the words Voxa got wrong, tick **Remember** next to the change (for example "Jared assets → Jira Assets"), and click **Save**. From then on Voxa writes it your way, including when the speech engine only gets the capital letters or spacing wrong. If a correction was applied to a dictation, its details show **Undo**.
+- **Suggested words.** When an uncommon word, name, product or acronym comes up in several dictations, the **Dictionary** suggests it. Click **+** to add it, or the bin to stop suggesting it. Nothing is added until you click. Words with numbers, email addresses and links are never suggested.
+- **Everything in one place.** The Dictionary lists your own words, learned words (marked **Learned**) and corrections (marked **Correction**). Filter, search, edit or delete any of them. **Clear learning data** removes learned words and corrections and keeps the words you added yourself.
+
+Your Dictionary words, then your corrected spellings, are given to Apple's speech engine as hints (up to 100) with each dictation. Hints make the right word more likely but do not guarantee it, so saved corrections are also applied to the text afterwards. The original recognition is always kept and shown in the dictation's details.
 
 ### Updates
 
@@ -149,7 +159,8 @@ Voxa checks this repository's public Releases page for a new version. No GitHub 
 ## Your privacy
 
 - **Your voice never leaves your Mac.** Speech is turned into text by Apple's speech engine on your Mac. Voxa has no servers, no accounts and no tracking. The first time Voxa starts, macOS may download Apple's English speech model; your voice is never sent anywhere.
-- **The only thing Voxa looks up online is updates.** Once a day (or when you click **Update now**) it asks GitHub for the newest Voxa release. Nothing about you or your dictations is sent. Turn off **Update Voxa every morning** to stop this.
+- **The only thing Voxa looks up online is updates.** It asks GitHub for the newest Voxa version number when it starts and every few hours (to show the update notice), and downloads an update once a day or when you click **Update**. Nothing about you or your dictations is sent.
+- **Learning stays on your Mac.** Corrections, learned words and suggestions are worked out and stored locally. Nothing is learned without your approval.
 - **Audio is deleted** right after each dictation is transcribed.
 - **A small diagnostics log** (`voxa-diagnostics.log`) records timings, audio levels and which speech engine ran for each dictation. It never contains your words or your audio.
 - **Your history, dictionary, snippets and settings** are saved only on your Mac, in `~/Library/Application Support/Voxa`.
@@ -219,7 +230,8 @@ It uses only built-in macOS tools (`ditto`, `codesign`, `hdiutil`), not electron
 
 ```text
 electron/      Main process: shortcuts, recording, paste, settings (main.cjs),
-               speech helper bridge (whisper.cjs), text cleanup (format.cjs, lexicon.cjs)
+               speech helper bridge (whisper.cjs), text cleanup (format.cjs, lexicon.cjs),
+               corrections and learned vocabulary (personalisation.cjs)
 renderer/      The Voxa window (hub.*), the floating widget (overlay.*) and
                microphone capture (capture.js, pcm-worklet.js)
 native/        Swift helpers: KeyMonitor.swift (detects the held key),
@@ -232,7 +244,7 @@ docs/images/   Screenshots for this README
 
 ### Testing accuracy
 
-See [eval/README.md](eval/README.md). In short: `npm test` checks the text cleanup rules, `npm run eval:corpus && npm run eval` measures word error rate for each speech engine on the same recordings.
+See [eval/README.md](eval/README.md). In short: `npm test` checks the text cleanup and personalisation rules, `node eval/personal-e2e.cjs` runs the learning workflow through the real speech engine, `npm run eval:corpus && npm run eval` measures word error rate for each speech engine on the same recordings.
 
 ### Debugging
 

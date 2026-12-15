@@ -22,7 +22,8 @@ const { promisify } = require("util");
 const Store = require("electron-store");
 const whisper = require("./whisper.cjs");
 const { formatDictation } = require("./format.cjs");
-const { applyLexicon, contextTerms } = require("./lexicon.cjs");
+const { applyLexicon } = require("./lexicon.cjs");
+const { createPersonalisation } = require("./personalisation.cjs");
 const { createUpdater, UPDATED_FLAG } = require("./updater.cjs");
 
 const execFileAsync = promisify(execFile);
@@ -102,6 +103,11 @@ const updater = createUpdater({
   onStatus: (state) => {
     if (hub && !hub.isDestroyed()) hub.webContents.send("voxa:updates", state);
   },
+});
+const personal = createPersonalisation({
+  store,
+  readHistory: () => readHistory(),
+  onError: (error) => trace("personalisation-error", { error: String(error && error.message ? error.message : error).slice(0, 160) }),
 });
 let recording = false;
 let transcribing = false;
@@ -402,6 +408,7 @@ function publicSettings() {
     launchAtLogin: store.get("launchAtLogin"),
     microphoneId: store.get("microphoneId") || "",
     dictionary: store.get("dictionary") || [],
+    corrections: personal.corrections(),
     snippets: store.get("snippets") || [],
     shortcuts,
     shortcutLabels: {
@@ -915,6 +922,7 @@ function remember(entry) {
     id: entry.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     text,
     raw: entry.raw || text,
+    ...(entry.uncorrected ? { uncorrected: entry.uncorrected, corrections: entry.corrections || [] } : {}),
     app: entry.app || lastFrontApp,
     style: entry.style || styleForApp(lastFrontApp),
     at: entry.at || Date.now(),
@@ -942,7 +950,7 @@ function localCleanup(raw) {
 
 async function transcribeAudio(buffer) {
   sendState({ state: "transcribing", turnId: activeTurn });
-  return whisper.transcribeWav(buffer, contextTerms(store.get("dictionary") || []));
+  return whisper.transcribeWav(buffer, personal.contextTerms());
 }
 
 // The take stays in memory for one automatic retry (helper crash or timeout) and is then
@@ -1044,9 +1052,17 @@ async function finishWithTranscript(raw, meta = {}) {
     cleaned = error.raw || spoken;
   }
   if (turnId && cancelledTurns.has(Number(turnId))) return "cancelled";
+  const corrected = personal.apply(cleaned);
+  const uncorrected = corrected.applied.length ? cleaned : "";
+  if (corrected.applied.length) {
+    cleaned = corrected.text;
+    trace("corrections-applied", { turnId, count: corrected.applied.length });
+  }
   remember({
     text: cleaned,
     raw: spoken,
+    uncorrected,
+    corrections: corrected.applied.map(({ from, to }) => ({ from, to })),
     app: dictationTarget || lastFrontApp,
     style: styleForApp(dictationTarget || lastFrontApp),
     at: Date.now(),
@@ -1056,6 +1072,7 @@ async function finishWithTranscript(raw, meta = {}) {
   if (stale) return "stale";
   const inserted = await pasteText(cleaned, dictationTarget || lastFrontApp);
   trace("insert", { turnId, ok: inserted.ok, reason: inserted.reason || "", usedClipboard: Boolean(inserted.usedClipboard) });
+  setImmediate(() => personal.recordUsage(cleaned, corrected.applied.map((item) => item.id)));
   if (turnId && cancelledTurns.has(Number(turnId))) return "cancelled";
   if (meta.turnId && Number(meta.turnId) !== Number(activeTurn)) return "stale";
   if (!inserted.ok) {
@@ -1524,6 +1541,8 @@ function bindIpc() {
       id: `${Date.now()}`,
       term: String(entry.term || "").trim(),
       hint: String(entry.hint || "").trim(),
+      source: "manual",
+      addedAt: Date.now(),
     };
     if (!item.term) return dictionary;
     dictionary.unshift(item);
@@ -1547,6 +1566,40 @@ function bindIpc() {
     const dictionary = (store.get("dictionary") || []).filter((item) => item.id !== id);
     store.set("dictionary", dictionary);
     return dictionary;
+  });
+  ipcMain.handle("voxa:learning:suggestions", () => personal.suggestions());
+  ipcMain.handle("voxa:learning:approve", (_event, term) => personal.approve(term));
+  ipcMain.handle("voxa:learning:dismiss", (_event, term) => {
+    personal.dismiss(term);
+    return personal.suggestions();
+  });
+  ipcMain.handle("voxa:learning:clear", () => ({ dictionary: personal.clear(), corrections: personal.corrections() }));
+  ipcMain.handle("voxa:corrections:diff", (_event, patch) => personal.diff(patch && patch.before, patch && patch.after));
+  ipcMain.handle("voxa:corrections:save", (_event, pairs) => personal.saveCorrections(pairs));
+  ipcMain.handle("voxa:corrections:update", (_event, patch) => personal.updateCorrection(patch));
+  ipcMain.handle("voxa:corrections:remove", (_event, id) => personal.removeCorrection(id));
+  // Edits keep the recognizer's raw text; only the shown text changes.
+  ipcMain.handle("voxa:history:edit", (_event, patch) => {
+    const text = String((patch && patch.text) || "").trim();
+    const history = readHistory();
+    const item = history.find((entry) => entry.id === (patch && patch.id));
+    if (!item || !text) return history;
+    item.text = text;
+    item.edited = true;
+    delete item.uncorrected;
+    delete item.corrections;
+    writeHistory(history);
+    return history;
+  });
+  ipcMain.handle("voxa:history:undo-corrections", (_event, id) => {
+    const history = readHistory();
+    const item = history.find((entry) => entry.id === id);
+    if (!item || !item.uncorrected) return history;
+    item.text = item.uncorrected;
+    delete item.uncorrected;
+    delete item.corrections;
+    writeHistory(history);
+    return history;
   });
   ipcMain.handle("voxa:snippets:add", (_event, entry) => {
     const snippets = store.get("snippets") || [];
@@ -1655,7 +1708,7 @@ function bindIpc() {
       peakDb: capture.peakDb,
       rmsDb: capture.rmsDb,
       clippedSamples: capture.clippedSamples,
-      dictionaryTerms: (store.get("dictionary") || []).length,
+      dictionaryTerms: personal.contextTerms().length,
     };
     recording = false;
     transcribing = true;

@@ -8,7 +8,15 @@ Everything here runs on your Mac. No audio or text is sent anywhere.
 npm test
 ```
 
-Checks the text cleanup and Dictionary rules in `eval/format.test.cjs`. For example, "the trial period" must stay text, and "clean" must never become "Glean".
+Checks the text cleanup and Dictionary rules in `eval/format.test.cjs`, and corrections, suggestions and recognizer hints in `eval/personalisation.test.cjs`. For example, "the trial period" must stay text, and "clean" must never become "Glean".
+
+## Personalisation with the real speech engine
+
+```bash
+node eval/personal-e2e.cjs
+```
+
+Speaks sentences with `say`, transcribes them with the Voxa speech helper and checks the learning workflow: Dictionary words reach the recognizer hints, a saved correction fixes the next dictation, the raw text is kept, recurring words are suggested but not saved, deleted entries stop being used, and broken learning data never stops dictation. It uses a throwaway settings file.
 
 ## Recognition accuracy (same recordings for every engine)
 
